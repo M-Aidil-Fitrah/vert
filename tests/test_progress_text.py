@@ -39,3 +39,9 @@ def test_notification_body():
     assert pt.notification_body([_s("done")] * 5 + [_s("failed")]) == \
         "5 files converted, 1 failed"
     assert pt.notification_body([_s("done")]) == "1 file converted"
+
+
+def test_all_done_requires_no_errors():
+    st = _s("done")
+    st.error = "Converted, but the original could not be handled: no trash"
+    assert not pt.all_done([_s("done"), st])

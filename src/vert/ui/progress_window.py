@@ -79,6 +79,7 @@ class ProgressWindow(Gtk.ApplicationWindow):
         self.jobs = jobs
         self.settings = settings
         self.notified = False
+        self.closing = False
 
         header = Gtk.HeaderBar(show_title_buttons=True)
         header.set_title_widget(Gtk.Box())
@@ -153,11 +154,12 @@ class ProgressWindow(Gtk.ApplicationWindow):
                 GLib.timeout_add(AUTO_CLOSE_MS, self._auto_close)
 
     def _notify(self, states) -> None:
-        if not self.settings.notify_on_finish:
+        app = self.get_application()
+        if not self.settings.notify_on_finish or app is None or self.closing:
             return
         note = Gio.Notification.new("Vert")
         note.set_body(text.notification_body(states))
-        self.get_application().send_notification("vert-done", note)
+        app.send_notification("vert-done", note)
 
     def _auto_close(self) -> bool:
         self.close()
@@ -178,6 +180,8 @@ class ProgressWindow(Gtk.ApplicationWindow):
         launcher.open_containing_folder(self, None, None)
 
     def _on_close(self, _win) -> bool:
+        self.closing = True
         if not text.finished(self.runner.states):
-            self.runner.cancel()
+            # Wait for workers so their temporary files are removed before exit.
+            self.runner.shutdown()
         return False

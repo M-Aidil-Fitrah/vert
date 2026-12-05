@@ -35,7 +35,8 @@ def finished(states: list[JobState]) -> bool:
 
 
 def all_done(states: list[JobState]) -> bool:
-    return all(s.status == "done" for s in states)
+    """Everything converted and nothing needs the user's attention."""
+    return all(s.status == "done" and not s.error for s in states)
 
 
 def notification_body(states: list[JobState]) -> str:
