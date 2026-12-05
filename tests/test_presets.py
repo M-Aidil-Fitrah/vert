@@ -193,3 +193,24 @@ def test_matching_respects_extensions():
     assert presets.matching_presets(cfg, {"image"}, suffixes={".png"}) == []
     assert presets.matching_presets(cfg, {"image"}, suffixes={".webp"})
     assert presets.matching_presets(cfg, {"image"}, suffixes={".webp", ".png"}) == []
+
+
+def test_specific_extension_preset_hides_generic_twin():
+    cfg = presets.parse(_raw_config(
+        _raw_preset(id="to-jpg", inputs=["image"], backend="image", output="jpg"),
+        _raw_preset(id="to-webp", inputs=["image"], backend="image", output="webp"),
+        _raw_preset(id="webp-to-jpg", inputs=["image"], backend="image", output="jpg",
+                    extensions=[".webp"])))
+    webp = [p.id for p in presets.matching_presets(cfg, {"image"}, suffixes={".webp"})]
+    assert webp == ["to-webp", "webp-to-jpg"]
+    png = [p.id for p in presets.matching_presets(cfg, {"image"}, suffixes={".png"})]
+    assert png == ["to-jpg", "to-webp"]
+
+
+def test_v02_default_presets_exist():
+    ids = {p.id for p in presets.load_defaults().presets}
+    assert {"md-to-pdf", "md-to-html", "md-to-docx", "txt-to-pdf", "txt-to-docx", "merge-pdf",
+            "compress-pdf", "pdf-to-text", "whatsapp-video", "remove-audio", "normalize-audio",
+            "webp-to-jpg", "webp-to-png"} <= ids
+    merge = next(p for p in presets.load_defaults().presets if p.id == "merge-pdf")
+    assert merge.min_files == 2

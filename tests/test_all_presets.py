@@ -5,10 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from vert import main, presets
-
-TOOLS = {"ffmpeg": "ffmpeg", "image": "magick", "img2pdf": "magick",
-         "document": "soffice", "pdf": "pdftoppm"}
+from vert import deps, main, presets
 
 
 def _run(argv):
@@ -26,6 +23,14 @@ def _sample(category: str, folder: Path) -> Path:
                   "testsrc=duration=1:size=320x240:rate=10", "-f", "lavfi", "-i", "sine=d=1",
                   "-shortest", "-c:v", "libx264", "-c:a", "aac", "-pix_fmt", "yuv420p",
                   str(path)])
+        return path
+    if category == "markdown":
+        path = folder / "catatan.md"
+        path.write_text("# Judul\n\nHalo **Vert**.\n\n- satu\n- dua\n")
+        return path
+    if category == "text":
+        path = folder / "catatan.txt"
+        path.write_text("Halo dari Vert\nbaris kedua\n")
         return path
     if category == "image":
         path = folder / "foto é.png"
@@ -61,23 +66,35 @@ EXPECTED_MIME = {
     "wav": "audio/x-wav", "mp4": "video/mp4", "webm": "video/webm", "mkv": "video/x-matroska",
     "gif": "image/gif", "jpg": "image/jpeg", "png": "image/png", "webp": "image/webp",
     "ico": "image/vnd.microsoft.icon", "pdf": "application/pdf",
+    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "html": "text/html", "txt": "text/plain",
 }
 
 
 @pytest.mark.parametrize("preset", presets.load_defaults().presets, ids=lambda p: p.id)
 def test_preset_converts_real_file(preset, tmp_path, xdg, capsys):
-    tool = TOOLS[preset.backend]
-    if shutil.which(tool) is None:
-        pytest.skip(f"{tool} not installed")
+    for tool in deps.needed_binaries(preset):
+        if shutil.which(tool) is None:
+            pytest.skip(f"{tool} not installed")
     folder = tmp_path / "files"
     folder.mkdir()
     src = _sample(preset.inputs[0], folder)
+    if preset.extensions:
+        converted = src.with_suffix(preset.extensions[0])
+        _run(["magick", str(src), str(converted)])
+        src.unlink()
+        src = converted
+    sources = [src]
+    for n in range(1, preset.min_files):
+        extra = folder / f"extra{n}{src.suffix}"
+        shutil.copy(src, extra)
+        sources.append(extra)
     cfg, _w = presets.load()
     for p in cfg.presets:
         p.enabled = True
     presets.save(cfg)
 
-    code = main.main(["convert", "--preset", preset.id, "--no-ui", str(src)])
+    code = main.main(["convert", "--preset", preset.id, "--no-ui", *map(str, sources)])
     captured = capsys.readouterr()
     assert code == 0, captured.err
     outputs = [Path(line[6:]) for line in captured.out.splitlines() if line.startswith("done: ")]
@@ -86,5 +103,5 @@ def test_preset_converts_real_file(preset, tmp_path, xdg, capsys):
     for out in outputs:
         assert out.suffix == "." + ext
         assert _kind(out) in (EXPECTED_MIME[ext], "audio/wav", "image/x-icon")
-    assert src.exists()
+    assert all(s.exists() for s in sources)
     assert not [p for p in folder.iterdir() if ".vert-tmp" in p.name]

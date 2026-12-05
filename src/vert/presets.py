@@ -244,5 +244,7 @@ def matching_presets(cfg: Config, categories: set[Category], n_files: int = 1,
         if p.extensions and not (suffixes and suffixes <= set(p.extensions)):
             continue
         out.append(p)
-    return out
+    # A preset made for these exact extensions replaces its generic twin.
+    specific = {(p.backend, p.output) for p in out if p.extensions}
+    return [p for p in out if p.extensions or (p.backend, p.output) not in specific]
 
