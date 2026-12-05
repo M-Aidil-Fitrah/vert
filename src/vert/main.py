@@ -67,6 +67,38 @@ def _convert_headless(cfg, jobs) -> int:
     return 1 if failed else 0
 
 
+def _pick(files: list[str]) -> int:
+    from pathlib import Path
+
+    from vert import pick
+
+    paths = [Path(f).absolute() for f in files]
+    presets_ = pick.candidates(paths)
+
+    import gi
+    gi.require_version("Adw", "1")
+    from gi.repository import Adw, Gio
+
+    from vert.i18n import _
+    from vert.ui import theme
+
+    app = Adw.Application(application_id=config.APP_ID + ".Picker",
+                          flags=Gio.ApplicationFlags.NON_UNIQUE)
+
+    def activate(application):
+        if not presets_:
+            note = Gio.Notification.new("Vert")
+            note.set_body(_("No conversion is available for these files"))
+            application.send_notification(None, note)
+            return
+        from vert.ui.donut import DonutWindow
+        theme.apply()
+        DonutWindow(application, paths, presets_).present()
+
+    app.connect("activate", activate)
+    return app.run([])
+
+
 def main(argv: list[str]) -> int:
     args = _parser().parse_args(argv)
     if args.version:
@@ -79,4 +111,6 @@ def main(argv: list[str]) -> int:
         cfg, jobs = prepared
         if args.no_ui:
             return _convert_headless(cfg, jobs)
+    if args.command == "pick":
+        return _pick(args.files)
     return _fail("this command is not available yet")

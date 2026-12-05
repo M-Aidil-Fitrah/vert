@@ -1,0 +1,208 @@
+"""The ring menu that opens at the pointer.
+
+The window is transparent and monitor-sized, and is maximized rather than
+fullscreened (a fullscreen transparent window renders black on GNOME). When
+the surface appears under the pointer the compositor sends an "enter" event
+with the pointer position, which is where the ring is drawn.
+"""
+import math
+import subprocess
+import time
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Gdk", "4.0")
+from gi.repository import Gdk, GLib, Gtk  # noqa: E402
+
+from vert import config  # noqa: E402
+from vert.i18n import _  # noqa: E402
+from vert.pick import hub_label  # noqa: E402
+from vert.presets import Preset  # noqa: E402
+from vert.ui import donut_geometry as geo  # noqa: E402
+
+FALLBACK_MS = 600
+
+INK = (0x26 / 255, 0x26 / 255, 0x24 / 255)
+HUB = (0x1f / 255, 0x1e / 255, 0x1d / 255)
+EMERALD = (0x2e / 255, 0x9a / 255, 0x70 / 255)
+TEXT = (0xeb / 255, 0xe8 / 255, 0xe1 / 255)
+FAINT = (0x6f / 255, 0x6c / 255, 0x66 / 255)
+ON_EMERALD = (0.85, 0.95, 0.90)
+
+
+class DonutWindow(Gtk.ApplicationWindow):
+    def __init__(self, app: Gtk.Application, files: list[Path], presets: list[Preset]):
+        super().__init__(application=app, title="Vert")
+        self.files = files
+        self.all_presets = presets
+        self.page = 0
+        self.items: list = []
+        self.center = None
+        self.placed_by_pointer = False
+        self.sized = False
+        self.pending = None
+        self.hover = -1
+        self.t0 = time.monotonic()
+        self._paginate()
+
+        self.add_css_class("vert-overlay")
+        self.set_decorated(False)
+        area = Gtk.DrawingArea()
+        area.set_draw_func(self._draw)
+        area.connect("resize", self._on_resize)
+        area.set_focusable(True)
+        self.area = area
+        self.set_child(area)
+
+        motion = Gtk.EventControllerMotion()
+        motion.connect("enter", self._on_pointer)
+        motion.connect("motion", self._on_pointer)
+        area.add_controller(motion)
+        click = Gtk.GestureClick()
+        click.connect("pressed", self._on_click)
+        area.add_controller(click)
+        keys = Gtk.EventControllerKey()
+        keys.connect("key-pressed", self._on_key)
+        self.add_controller(keys)
+
+        monitors = Gdk.Display.get_default().get_monitors()
+        if monitors.get_n_items():
+            geom = monitors.get_item(0).get_geometry()
+            self.set_default_size(geom.width, geom.height)
+        self.maximize()
+
+    # -- items --------------------------------------------------------------
+    def _paginate(self) -> None:
+        per_page = geo.MAX_SEGMENTS - 1
+        start = self.page * per_page
+        rest = self.all_presets[start:]
+        self.items = geo.layout(rest)
+        self.hover = -1
+
+    def _labels(self, item) -> tuple[str, str]:
+        if item == "more":
+            hidden = len(self.all_presets) - (self.page + 1) * (geo.MAX_SEGMENTS - 1)
+            return _("More"), _("{n} more").format(n=hidden)
+        return item.short, item.hint
+
+    # -- placement ----------------------------------------------------------
+    def _on_resize(self, _area, w, h) -> None:
+        if not self.sized and w > 0 and h > 0:
+            self.sized = True
+            GLib.timeout_add(FALLBACK_MS, self._fallback)
+            if self.pending:
+                self._place(*self.pending, by_pointer=True)
+
+    def _place(self, x, y, by_pointer: bool) -> None:
+        if not self.sized:
+            self.pending = (x, y)
+            return
+        if self.center is not None and (self.placed_by_pointer or not by_pointer):
+            return
+        self.center = geo.clamp_center(x, y, self.area.get_width(), self.area.get_height())
+        self.placed_by_pointer = by_pointer
+        self.area.queue_draw()
+
+    def _fallback(self) -> bool:
+        if self.center is None:
+            self._place(self.area.get_width() / 2, self.area.get_height() / 2, by_pointer=False)
+        return False
+
+    # -- input --------------------------------------------------------------
+    def _on_pointer(self, _ctrl, x, y) -> None:
+        self._place(x, y, by_pointer=True)
+        if self.center is None:
+            return
+        idx = geo.segment_at(*self.center, x, y, len(self.items))
+        if idx != self.hover:
+            self.hover = idx
+            self.area.queue_draw()
+
+    def _on_click(self, _gesture, _n, x, y) -> None:
+        if self.center is None:
+            return
+        idx = geo.segment_at(*self.center, x, y, len(self.items))
+        if idx < 0:
+            self.close()
+            return
+        self._activate(idx)
+
+    def _on_key(self, _ctrl, keyval, _code, _state) -> bool:
+        if keyval == Gdk.KEY_Escape:
+            self.close()
+            return True
+        if keyval in (Gdk.KEY_Right, Gdk.KEY_Down, Gdk.KEY_Tab):
+            self.hover = geo.next_index(self.hover, len(self.items), 1)
+        elif keyval in (Gdk.KEY_Left, Gdk.KEY_Up, Gdk.KEY_ISO_Left_Tab):
+            self.hover = geo.next_index(self.hover, len(self.items), -1)
+        elif keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_space) and self.hover >= 0:
+            self._activate(self.hover)
+            return True
+        else:
+            return False
+        self.area.queue_draw()
+        return True
+
+    def _activate(self, idx: int) -> None:
+        item = self.items[idx]
+        if item == "more":
+            self.page += 1
+            self._paginate()
+            self.area.queue_draw()
+            return
+        subprocess.Popen(config.vert_command() + ["convert", "--preset", item.id, "--",
+                                                  *map(str, self.files)],
+                         start_new_session=True)
+        self.close()
+
+    # -- drawing ------------------------------------------------------------
+    def _draw(self, _area, cr, _w, _h) -> None:
+        if self.center is None:
+            return
+        cx, cy = self.center
+        n = len(self.items)
+        for i in range(10, 0, -1):
+            cr.set_source_rgba(0, 0, 0, 0.035)
+            cr.arc(cx, cy + 8, geo.R_OUT + i * 1.6, 0, 2 * math.pi)
+            cr.fill()
+        for i, item in enumerate(self.items):
+            a0 = i / n * 2 * math.pi + geo.GAP
+            a1 = (i + 1) / n * 2 * math.pi - geo.GAP
+            c0, c1 = a0 - math.pi / 2, a1 - math.pi / 2
+            cr.new_path()
+            cr.arc(cx, cy, geo.R_OUT, c0, c1)
+            cr.arc_negative(cx, cy, geo.R_IN, c1, c0)
+            cr.close_path()
+            if i == self.hover:
+                cr.set_source_rgb(*EMERALD)
+            else:
+                cr.set_source_rgba(*INK, 0.97)
+            cr.fill_preserve()
+            cr.set_source_rgba(1, 1, 1, 0.07)
+            cr.set_line_width(1)
+            cr.stroke()
+            title, hint = self._labels(item)
+            mid = (a0 + a1) / 2
+            r = (geo.R_OUT + geo.R_IN) / 2
+            tx, ty = cx + r * math.sin(mid), cy - r * math.cos(mid)
+            _text(cr, title, tx, ty - 1, 12.5, True, TEXT)
+            _text(cr, hint, tx, ty + 13, 10, False, ON_EMERALD if i == self.hover else FAINT)
+        cr.new_path()
+        cr.arc(cx, cy, geo.R_IN - 6, 0, 2 * math.pi)
+        cr.set_source_rgb(*HUB)
+        cr.fill_preserve()
+        cr.set_source_rgba(1, 1, 1, 0.08)
+        cr.stroke()
+        _text(cr, hub_label(self.files), cx, cy - 2, 11.5, False, TEXT)
+        _text(cr, _("Esc to cancel"), cx, cy + 13, 10, False, FAINT)
+
+
+def _text(cr, s, x, y, size, bold, rgb) -> None:
+    cr.select_font_face("Adwaita Sans", 0, 1 if bold else 0)
+    cr.set_font_size(size)
+    ext = cr.text_extents(s)
+    cr.move_to(x - ext.width / 2 - ext.x_bearing, y)
+    cr.set_source_rgb(*rgb)
+    cr.show_text(s)

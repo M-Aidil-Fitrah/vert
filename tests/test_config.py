@@ -12,3 +12,9 @@ def test_cache_dir_follows_xdg(xdg):
 def test_version_flag(capsys):
     assert main.main(["--version"]) == 0
     assert capsys.readouterr().out.strip() == "vert 0.1.0"
+
+
+def test_vert_command_from_source_runs_main(tmp_path):
+    import subprocess
+    out = subprocess.run(config.vert_command() + ["--version"], capture_output=True, text=True)
+    assert out.stdout.strip() == "vert 0.1.0"

@@ -43,3 +43,14 @@ def config_dir() -> Path:
 def cache_dir() -> Path:
     return _xdg("XDG_CACHE_HOME", ".cache") / "vert"
 
+
+
+def vert_command() -> list[str]:
+    """Command that starts Vert in a new process."""
+    import sys
+    installed = BINDIR / "vert"
+    if _build is not None and installed.exists():
+        return [str(installed)]
+    return [sys.executable, "-c",
+            f"import sys; sys.path.insert(0, {str(PKGDATADIR)!r}); "
+            "from vert.main import main; sys.exit(main(sys.argv[1:]))"]

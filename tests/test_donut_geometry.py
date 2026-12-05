@@ -1,0 +1,47 @@
+import math
+
+from vert.ui import donut_geometry as g
+
+
+def _point(cx, cy, index, n, radius):
+    a = (index + 0.5) / n * 2 * math.pi
+    return cx + radius * math.sin(a), cy - radius * math.cos(a)
+
+
+def test_segment_centers_map_to_their_index():
+    mid = (g.R_OUT + g.R_IN) / 2
+    for i in range(6):
+        x, y = _point(400, 300, i, 6, mid)
+        assert g.segment_at(400, 300, x, y, 6) == i
+
+
+def test_hub_and_outside_are_none():
+    assert g.segment_at(400, 300, 400, 300, 6) == -1
+    assert g.segment_at(400, 300, 400 + g.R_OUT + 5, 300, 6) == -1
+
+
+def test_zero_segments_is_none():
+    assert g.segment_at(0, 0, 0, -90, 0) == -1
+
+
+def test_clamp_center_keeps_ring_on_screen():
+    assert g.clamp_center(5, 5, 1920, 1048) == (134, 134)
+    assert g.clamp_center(1919, 1047, 1920, 1048) == (1920 - 134, 1048 - 134)
+    assert g.clamp_center(800, 500, 1920, 1048) == (800, 500)
+
+
+def test_layout_adds_more_after_seven():
+    items = list(range(10))
+    out = g.layout(items)
+    assert len(out) == g.MAX_SEGMENTS and out[-1] == "more" and out[:7] == items[:7]
+
+
+def test_layout_keeps_short_lists():
+    assert g.layout([1, 2, 3]) == [1, 2, 3]
+    assert g.layout(list(range(8))) == list(range(8))
+
+
+def test_next_index_wraps():
+    assert g.next_index(-1, 6, 1) == 0
+    assert g.next_index(5, 6, 1) == 0
+    assert g.next_index(0, 6, -1) == 5
