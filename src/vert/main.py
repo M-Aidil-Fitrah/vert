@@ -56,12 +56,41 @@ def prepare_convert(preset_id: str, files: list[str], secret=None):
     ok, reason = deps.preset_available(preset, status)
     if not ok:
         return reason
+    ok, reason = deps.files_supported(preset, paths, status)
+    if not ok:
+        return reason
     if needs_password(preset) and not secret:
         return _("This preset needs a password")
     try:
         return cfg, engine.plan_jobs(preset, paths, status, date.today(), secret=secret)
     except ValueError as exc:  # PresetError included
         return str(exc)
+
+
+def notification_app():
+    """A registered application under the installed app id.
+
+    GNOME Shell only shows notifications from apps that have a .desktop file,
+    so every Vert process uses the real id (NON_UNIQUE so they can run side by side).
+    """
+    import gi
+    gi.require_version("Gio", "2.0")
+    from gi.repository import Gio
+    app = Gio.Application(application_id=config.APP_ID, flags=Gio.ApplicationFlags.NON_UNIQUE)
+    app.register(None)
+    return app
+
+
+def sweep_private_files(max_age_s: int = 3600) -> None:
+    """Remove password argument files left behind by a crashed run."""
+    import time
+    private = config.cache_dir() / "private"
+    try:
+        for f in private.iterdir():
+            if time.time() - f.stat().st_mtime > max_age_s:
+                f.unlink(missing_ok=True)
+    except OSError:
+        pass
 
 
 def _notify_error(message: str) -> None:
@@ -73,9 +102,7 @@ def _notify_error(message: str) -> None:
 
         from vert.i18n import _
 
-        app = Gio.Application(application_id=config.APP_ID + ".Error",
-                              flags=Gio.ApplicationFlags.NON_UNIQUE)
-        app.register(None)
+        app = notification_app()
         note = Gio.Notification.new(_("Vert could not convert"))
         note.set_body(message)
         app.send_notification(None, note)
@@ -113,7 +140,7 @@ def _ask_password():
 
     from vert.ui import theme
     result = {}
-    app = Adw.Application(application_id=config.APP_ID + ".Password",
+    app = Adw.Application(application_id=config.APP_ID,
                           flags=Gio.ApplicationFlags.NON_UNIQUE)
 
     def activate(application):
@@ -135,9 +162,7 @@ def _convert_quiet(cfg, jobs) -> int:
     from vert.engine.runner import Runner
     from vert.ui import progress_text as text
 
-    app = Gio.Application(application_id=config.APP_ID + ".Quiet",
-                          flags=Gio.ApplicationFlags.NON_UNIQUE)
-    app.register(None)
+    app = notification_app()
     runner = Runner(jobs, cfg.settings.max_jobs, lambda i, st: None)
     runner.start()
     loop = GLib.MainLoop()
@@ -163,7 +188,7 @@ def _convert_ui(cfg, jobs) -> int:
 
     from vert.ui import theme
 
-    app = Adw.Application(application_id=config.APP_ID + ".Converter",
+    app = Adw.Application(application_id=config.APP_ID,
                           flags=Gio.ApplicationFlags.NON_UNIQUE)
 
     def activate(application):
@@ -211,7 +236,7 @@ def _pick(files: list[str]) -> int:
     from vert.i18n import _
     from vert.ui import theme
 
-    app = Adw.Application(application_id=config.APP_ID + ".Picker",
+    app = Adw.Application(application_id=config.APP_ID,
                           flags=Gio.ApplicationFlags.NON_UNIQUE)
 
     def activate(application):
@@ -234,6 +259,7 @@ def main(argv: list[str]) -> int:
         print(f"vert {config.VERSION}")
         return 0
     if args.command == "convert":
+        sweep_private_files()
         secret = None
         if args.password_stdin:
             secret = sys.stdin.readline().rstrip("\n") or None
