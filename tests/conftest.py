@@ -48,3 +48,14 @@ def h264_args() -> list[str]:
         if enc in out.split() and _encoder_works(enc):
             return ["-c:v", enc, "-pix_fmt", "yuv420p"]
     return ["-c:v", "mpeg4"]
+
+
+def working_h264():
+    """Name of an H.264 encoder that really encodes here (libx264 locally, libopenh264
+    on CI with ffmpeg-free), or None."""
+    if not shutil.which("ffmpeg"):
+        return None
+    from vert.deps import _encoder_list, _encoder_works
+    listed = _encoder_list().split()
+    return next((e for e in ("libx264", "libopenh264") if e in listed and _encoder_works(e)),
+                None)

@@ -16,6 +16,8 @@ def fake_tools(monkeypatch):
                         lambda name: f"/usr/bin/{name}" if state["bins"].get(name) else None)
     monkeypatch.setattr(deps, "_encoder_list", lambda: state["encoders"])
     monkeypatch.setattr(deps, "_has_img2pdf", lambda: state["img2pdf"])
+    # Pretend every listed encoder works: these tests are about the choice, not this machine.
+    monkeypatch.setattr(deps, "_encoder_works", lambda enc: True)
     return state
 
 

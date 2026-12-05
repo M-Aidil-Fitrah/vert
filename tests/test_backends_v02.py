@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import h264_args, make_wav, needs_ffmpeg, needs_magick
+from conftest import h264_args, make_wav, needs_ffmpeg, needs_magick, working_h264
 from vert import deps, engine, presets
 from vert.engine import document, ffmpeg, pdftools
 from vert.engine.runner import Runner
@@ -20,7 +20,7 @@ def _p(**kw):
 
 
 def _status():
-    return deps.DepStatus(binaries={b: True for b in deps.BINARIES}, h264_encoder="libx264",
+    return deps.DepStatus(binaries={b: True for b in deps.BINARIES}, h264_encoder=working_h264(),
                           img2pdf=True)
 
 

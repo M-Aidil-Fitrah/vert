@@ -57,6 +57,7 @@ def test_one_failure_does_not_stop_others(tmp_path):
 
 
 @needs_ffmpeg
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can write to read-only folders (CI)")
 def test_unwritable_destination_fails_cleanly(tmp_path):
     src = make_wav(tmp_path / "a.wav", 0.3)
     locked = tmp_path / "locked"
