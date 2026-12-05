@@ -188,14 +188,21 @@ class UpdateWindow(_Base):
 
     def _restart_vert(self, _btn) -> None:
         # Start the new version once this process has gone away.
-        subprocess.Popen(restart_command(config.vert_command()), start_new_session=True)
+        import os
+        subprocess.Popen(restart_command(config.vert_command(), os.getpid()),
+                         start_new_session=True)
         app = self.get_transient_for().get_application()
         app.quit()
 
 
-def restart_command(argv: list[str]) -> list[str]:
+def restart_command(argv: list[str], old_pid: int) -> list[str]:
+    """Start Vert again once the old process has really exited (its D-Bus name freed)."""
     import shlex
-    return ["sh", "-c", f"sleep 2; exec {shlex.join(argv)}"]
+    pid = int(old_pid)
+    # Wait while the process exists and is not a zombie (exited, not yet reaped).
+    wait = (f"while kill -0 {pid} 2>/dev/null && "
+            f"[ \"$(cut -d' ' -f3 /proc/{pid}/stat 2>/dev/null)\" != Z ]; do sleep 0.2; done")
+    return ["sh", "-c", f"{wait}; exec {shlex.join(argv)}"]
 
 
 def notify_if_newer(app, settings) -> None:

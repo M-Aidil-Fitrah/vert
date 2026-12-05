@@ -37,8 +37,13 @@ def undo_message(moved: int, failed: int) -> str:
 
 def install(app: Gio.Application, open_settings: Callable[[], None]) -> None:
     def open_folder(_action, param):
-        Gio.AppInfo.launch_default_for_uri(Gio.File.new_for_path(param.get_string()).get_uri(),
-                                           None)
+        # Keep a service-started Vert alive until Files has been asked to open.
+        app.hold()
+        try:
+            Gio.AppInfo.launch_default_for_uri(
+                Gio.File.new_for_path(param.get_string()).get_uri(), None)
+        finally:
+            GLib.timeout_add(500, lambda: (app.release(), False)[1])
 
     def undo(_action, param):
         app.hold()

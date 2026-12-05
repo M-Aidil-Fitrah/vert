@@ -80,5 +80,26 @@ def test_notify_once_per_version():
 # minor: restart command survives quotes in paths
 def test_restart_command_quotes_paths():
     from vert.ui.update_window import restart_command
-    cmd = restart_command(["/home/o'neil/.local/bin/vert"])
+    cmd = restart_command(["/home/o'neil/.local/bin/vert"], 4242)
     assert cmd[:2] == ["sh", "-c"] and "o'\"'\"'neil" in cmd[2]
+
+
+def test_restart_waits_for_the_old_process():
+    import subprocess, time
+    from vert.ui.update_window import restart_command
+    pid = int(subprocess.run(["sh", "-c", "sleep 1 >/dev/null 2>&1 & echo $!"],
+                             capture_output=True, text=True).stdout)  # not our child
+    started = time.monotonic()
+    subprocess.run(restart_command(["true"], pid), check=True, timeout=10)
+    assert time.monotonic() - started >= 0.8  # did not start before the old one ended
+
+
+def test_restart_does_not_wait_for_a_zombie():
+    import subprocess, time
+    from vert.ui.update_window import restart_command
+    child = subprocess.Popen(["true"])
+    time.sleep(0.3)  # exited but not reaped: a zombie
+    started = time.monotonic()
+    subprocess.run(restart_command(["true"], child.pid), check=True, timeout=10)
+    assert time.monotonic() - started < 2
+    child.wait()
