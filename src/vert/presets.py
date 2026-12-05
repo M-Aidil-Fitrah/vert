@@ -252,9 +252,10 @@ def matching_presets(cfg: Config, categories: set[Category], n_files: int = 1,
             continue
         if p.extensions and not (suffixes and suffixes <= set(p.extensions)):
             continue
-        # A built-in plain "to X" conversion is pointless when every file already is X.
-        if (suffixes and suffixes == {"." + p.output} and _is_builtin_plain(p)
-                and not p.extensions):
+        # A built-in plain "to X" format conversion is pointless when every file already
+        # is X. Tools that keep the format on purpose (split, compress, ZIP…) stay.
+        if (suffixes and suffixes == {"." + p.output} and p.backend in ("image", "ffmpeg")
+                and _is_builtin_plain(p) and not p.extensions):
             continue
         out.append(p)
     # A preset made for these exact extensions replaces its built-in generic twin.

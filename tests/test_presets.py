@@ -233,3 +233,9 @@ def test_any_input_matches_everything():
 def test_favorites_come_first():
     cfg = presets.parse(_raw_config(_raw_preset(id="a"), _raw_preset(id="b", favorite=True)))
     assert [p.id for p in presets.matching_presets(cfg, {"audio"})] == ["b", "a"]
+
+
+def test_same_format_rule_spares_tools():
+    cfg = presets.load_defaults()
+    pdf = [p.id for p in presets.matching_presets(cfg, {"pdf"}, suffixes={".pdf"})]
+    assert "split-pdf" in pdf
