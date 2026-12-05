@@ -100,7 +100,7 @@ window.vert-window button.vert-item.disabled { color: @vert_faint; }
   border-radius: 10px;
 }
 .vert-row {
-  min-height: 42px;
+  min-height: 26px; /* + 16px padding = 42px rows */
   padding: 8px 12px;
 }
 .vert-row + .vert-row,

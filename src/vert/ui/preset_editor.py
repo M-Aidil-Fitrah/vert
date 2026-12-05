@@ -75,16 +75,21 @@ def _section(title: str, rows: list[Gtk.Widget]) -> list[Gtk.Widget]:
 
 
 class PresetEditor(Gtk.Stack):
-    def __init__(self, on_change: Callable[[Preset], bool]):
+    def __init__(self, on_change: Callable[[Preset], bool],
+                 on_installed: Optional[Callable[[], None]] = None):
         super().__init__(transition_type=Gtk.StackTransitionType.CROSSFADE,
                          transition_duration=CROSSFADE_MS, hexpand=True, vexpand=True)
         self.on_change = on_change
+        self.on_installed = on_installed or (lambda: None)
         self.preset: Optional[Preset] = None
         self.page = 0
         self.error_label: Optional[Gtk.Label] = None
 
     # -- public -------------------------------------------------------------
-    def show(self, preset: Preset, dep_reason: Optional[str]) -> None:
+    def show(self, preset: Preset, dep_reason: Optional[str],
+             fix: Optional[tuple[list[str], Optional[str]]] = None) -> None:
+        """fix = (packages, command) offered under the warning, if any."""
+        self.fix = fix
         self.preset = preset
         self.page ^= 1
         name = f"p{self.page}"
@@ -133,9 +138,15 @@ class PresetEditor(Gtk.Stack):
         box.append(head)
 
         if dep_reason:
-            warn = Gtk.Label(label=dep_reason, xalign=0, wrap=True, margin_bottom=12)
+            line = Gtk.Box(spacing=12, margin_bottom=12)
+            warn = Gtk.Label(label=dep_reason, xalign=0, wrap=True, hexpand=True)
             warn.add_css_class("vert-danger")
-            box.append(warn)
+            line.append(warn)
+            if self.fix:
+                from vert.ui.install_buttons import InstallButtons
+                packages, command = self.fix
+                line.append(InstallButtons(packages, self.on_installed, command))
+            box.append(line)
 
         self.error_label = Gtk.Label(xalign=0, wrap=True, visible=False, margin_bottom=10)
         self.error_label.add_css_class("vert-danger")

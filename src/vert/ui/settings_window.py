@@ -43,8 +43,9 @@ class SettingsWindow(Gtk.ApplicationWindow):
         self.set_titlebar(header)
 
         self.sidebar = PresetSidebar(self._select, self._menu_action, self._add)
-        self.editor = PresetEditor(self._changed)
-        self.general = GeneralPage(self.cfg.settings, self._settings_changed)
+        self.editor = PresetEditor(self._changed, self._refresh_status)
+        self.general = GeneralPage(self.cfg.settings, self._settings_changed,
+                                   self._refresh_status)
         self.main = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE,
                               transition_duration=CROSSFADE_MS, hexpand=True,
                               vexpand=True)
@@ -62,12 +63,23 @@ class SettingsWindow(Gtk.ApplicationWindow):
         body = Gtk.Box()
         body.append(self.sidebar)
         body.append(right)
-        self.set_child(body)
+        self.toasts = Adw.ToastOverlay(child=body)
+        self.set_child(self.toasts)
 
-        first = self.cfg.presets[0] if self.cfg.presets else None
-        self.sidebar.show(self.cfg, first.id if first else None)
-        if first:
-            self._select(first)
+        # Open on the General page; presets are one click away in the sidebar.
+        self.sidebar.show(self.cfg, None)
+        self.general_btn.set_active(True)
+
+    def toast(self, text: str) -> None:
+        self.toasts.add_toast(Adw.Toast(title=text, timeout=3))
+
+    def _refresh_status(self) -> None:
+        self.status = deps.cached(max_age_s=0)
+        current = self.sidebar.selected
+        if current and not self.general_btn.get_active():
+            preset = next((p for p in self.cfg.presets if p.id == current), None)
+            if preset:
+                self._select(preset)
 
     # -- persistence --------------------------------------------------------
     def _save(self) -> bool:
@@ -84,7 +96,14 @@ class SettingsWindow(Gtk.ApplicationWindow):
         self.general_btn.set_active(False)
         current = next((p for p in self.cfg.presets if p.id == preset.id), preset)
         self.sidebar.show(self.cfg, current.id)
-        self.editor.show(current, deps.preset_available(current, self.status)[1])
+        self.editor.show(current, deps.preset_available(current, self.status)[1],
+                         self._fix_for(current))
+
+    def _fix_for(self, preset: Preset):
+        if deps.needs_rpmfusion(preset, self.status):
+            return [], deps.RPMFUSION_COMMAND
+        packages = deps.missing_packages(preset, self.status)
+        return (packages, None) if packages else None
 
     def _changed(self, preset: Preset) -> bool:
         before = next(p for p in self.cfg.presets if p.id == preset.id)
@@ -124,4 +143,7 @@ class SettingsWindow(Gtk.ApplicationWindow):
         self._select(new)
 
     def _toggle_general(self, btn) -> None:
+        if not btn.get_active() and self.sidebar.selected is None and self.cfg.presets:
+            self._select(self.cfg.presets[0])
+            return
         self.main.set_visible_child_name("general" if btn.get_active() else "editor")
