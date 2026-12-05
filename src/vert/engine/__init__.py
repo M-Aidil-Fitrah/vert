@@ -3,7 +3,7 @@ from datetime import date
 from pathlib import Path
 
 from vert.deps import DepStatus
-from vert.engine import document, ffmpeg, image
+from vert.engine import document, ffmpeg, image, pdftools
 from vert.engine.job import Job
 from vert.naming import render_name, temp_path, unique_path
 from vert.presets import Preset
@@ -26,6 +26,10 @@ def _final_path(preset: Preset, src: Path, today: date, reserved: set) -> Path:
 def plan_jobs(preset: Preset, files: list[Path], st: DepStatus, today: date) -> list[Job]:
     files = [Path(f).absolute() for f in files]
     reserved: set = set()
+    if preset.backend == "pdfmerge" and files:
+        final = _final_path(preset, files[0], today, reserved)
+        tmp = temp_path(final)
+        return [Job(preset, files, final, pdftools.build_merge(files, tmp), tmp, "tool")]
     if preset.backend == "img2pdf" and preset.options.get("combine") and files:
         final = _final_path(preset, files[0], today, reserved)
         tmp = temp_path(final)
@@ -36,17 +40,28 @@ def plan_jobs(preset: Preset, files: list[Path], st: DepStatus, today: date) -> 
         final = _final_path(preset, src, today, reserved)
         tmp = temp_path(final)
         if preset.backend == "ffmpeg":
-            argv = ffmpeg.build(preset, src, tmp, st.h264_encoder)
-            jobs.append(Job(preset, [src], final, argv, tmp, "ffmpeg",
-                            ffmpeg.probe_duration(src)))
+            duration = ffmpeg.probe_duration(src)
+            argv = ffmpeg.build(preset, src, tmp, st.h264_encoder, duration)
+            jobs.append(Job(preset, [src], final, argv, tmp, "ffmpeg", duration))
+        elif preset.backend == "pandoc":
+            if preset.output == "pdf":
+                first, rest = document.build_markdown_pdf(preset, src, tmp)
+                jobs.append(Job(preset, [src], final, first, tmp, "document", then=rest))
+            else:
+                jobs.append(Job(preset, [src], final, document.build_pandoc(preset, src, tmp),
+                                tmp, "pandoc"))
+        elif preset.backend == "pdftool":
+            argv = (pdftools.build_text(src, tmp) if preset.output == "txt"
+                    else pdftools.build_compress(src, tmp))
+            jobs.append(Job(preset, [src], final, argv, tmp, "tool"))
         elif preset.backend == "image":
             jobs.append(Job(preset, [src], final, image.build(preset, src, tmp), tmp, "image"))
         elif preset.backend == "img2pdf":
             argv = document.build_images_to_pdf([src], tmp, st.img2pdf)
             jobs.append(Job(preset, [src], final, argv, tmp, "img2pdf"))
         elif preset.backend == "document":
-            jobs.append(Job(preset, [src], final, document.build_office(src, tmp), tmp,
-                            "document"))
+            jobs.append(Job(preset, [src], final,
+                            document.build_office(src, tmp, preset.output), tmp, "document"))
         elif preset.backend == "pdf":
             jobs.append(Job(preset, [src], final, document.build_pdf_to_png(preset, src, tmp),
                             tmp, "pdf"))

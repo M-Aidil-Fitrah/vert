@@ -7,10 +7,26 @@ from vert.presets import Preset
 IMG2PDF_SUFFIXES = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".jp2"}
 
 
-def build_office(src: Path, tmpdir: Path) -> list[str]:
+def build_office(src: Path, tmpdir: Path, fmt: str = "pdf") -> list[str]:
     profile = config.cache_dir() / "lo-profile"
     return ["soffice", f"-env:UserInstallation=file://{profile}", "--headless",
-            "--convert-to", "pdf", "--outdir", str(tmpdir), str(src)]
+            "--convert-to", fmt, "--outdir", str(tmpdir), str(src)]
+
+
+def build_pandoc(preset: Preset, src: Path, out: Path) -> list[str]:
+    """Markdown to HTML (standalone page) or DOCX."""
+    args = ["pandoc", str(src), "--from", "markdown"]
+    if out.suffix.lower() == ".html":
+        args += ["--standalone", "--metadata", f"pagetitle={src.stem}"]
+    return args + ["-o", str(out)]
+
+
+def build_markdown_pdf(preset: Preset, src: Path, tmpdir: Path) -> tuple[list[str], list[list[str]]]:
+    """Two steps: pandoc writes HTML into tmpdir, LibreOffice prints it to PDF."""
+    html = tmpdir / f"{src.stem}.html"
+    first = build_pandoc(preset, src, html)
+    second = build_office(html, tmpdir, "pdf:writer_web_pdf_Export")
+    return first, [second]
 
 
 def build_pdf_to_png(preset: Preset, src: Path, tmpdir: Path) -> list[str]:

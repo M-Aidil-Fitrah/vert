@@ -6,14 +6,51 @@ from typing import Optional
 from vert.presets import Preset
 
 VIDEO_OUTPUTS = ("mp4", "webm", "mkv", "gif")
+VIDEO_CONTAINERS = ("mp4", "m4v", "mov", "mkv", "webm", "avi")
+AUDIO_CODECS = {
+    "mp3": "libmp3lame", "m4a": "aac", "aac": "aac", "ogg": "libvorbis", "oga": "libvorbis",
+    "opus": "libopus", "flac": "flac", "wav": "pcm_s16le", "webm": "libopus",
+}
+LOUDNORM = "loudnorm=I=-16:TP=-1.5:LRA=11"
+AUDIO_KBPS = 128
+
+
+def whatsapp_video_bitrate(duration_s: float, target_mb: float) -> int:
+    """Video kbps so video + 128k audio stays under target_mb (5% safety)."""
+    total_kbps = target_mb * 8 * 1024 * 1024 * 0.95 / duration_s / 1000
+    return max(int(total_kbps - AUDIO_KBPS), 200)
+
+
+def _same_args(preset: Preset, src: Path) -> list[str]:
+    ext = src.suffix.lstrip(".").lower()
+    codec = AUDIO_CODECS.get(ext, "aac")
+    is_video = ext in VIDEO_CONTAINERS
+    if preset.options.get("remove_audio"):
+        return ["-an", "-c:v", "copy"]
+    if preset.options.get("loudnorm"):
+        video = ["-c:v", "copy"] if is_video else ["-vn"]
+        return video + ["-af", LOUDNORM, "-c:a", codec]
+    raise ValueError("this preset needs remove_audio or loudnorm")
 
 
 def _opt(preset: Preset, key: str, default):
     return preset.options.get(key, default)
 
 
-def _codec_args(preset: Preset, h264: Optional[str]) -> list[str]:
+def _codec_args(preset: Preset, h264: Optional[str], src: Optional[Path] = None,
+                duration_s: Optional[float] = None) -> list[str]:
     out = preset.output
+    if out == "same":
+        return _same_args(preset, src)
+    if out == "mp4" and "target_mb" in preset.options:
+        encoder = h264 or "libx264"
+        scale = ["-vf", "scale=-2:'min(720,ih)'"]
+        audio = ["-c:a", "aac", "-b:a", f"{AUDIO_KBPS}k", "-movflags", "+faststart"]
+        if not duration_s:
+            return ["-c:v", encoder, "-crf", "28", "-preset", "medium"] + scale + audio
+        kbps = whatsapp_video_bitrate(duration_s, float(preset.options["target_mb"]))
+        return (["-c:v", encoder, "-b:v", f"{kbps}k", "-maxrate", f"{kbps}k",
+                 "-bufsize", f"{kbps * 2}k"] + scale + audio)
     bitrate = str(_opt(preset, "audio_bitrate", "192k"))
     if out == "mp3":
         return ["-vn", "-c:a", "libmp3lame", "-b:a", bitrate]
@@ -48,9 +85,10 @@ def _codec_args(preset: Preset, h264: Optional[str]) -> list[str]:
     raise ValueError(f"unsupported ffmpeg output: {out}")
 
 
-def build(preset: Preset, src: Path, tmp: Path, h264: Optional[str]) -> list[str]:
+def build(preset: Preset, src: Path, tmp: Path, h264: Optional[str],
+          duration_s: Optional[float] = None) -> list[str]:
     return (["ffmpeg", "-hide_banner", "-nostdin", "-y", "-i", str(src)]
-            + _codec_args(preset, h264)
+            + _codec_args(preset, h264, src, duration_s)
             + ["-progress", "pipe:1", "-nostats", str(tmp)])
 
 

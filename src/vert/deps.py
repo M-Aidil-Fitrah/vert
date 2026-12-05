@@ -10,7 +10,8 @@ from vert import config
 from vert.i18n import _
 from vert.presets import Preset
 
-BINARIES = ("ffmpeg", "ffprobe", "magick", "soffice", "pdftoppm")
+BINARIES = ("ffmpeg", "ffprobe", "magick", "soffice", "pdftoppm", "pdftotext", "pdfunite",
+            "gs", "pandoc")
 
 INSTALL_HINT = {
     "ffmpeg": "ffmpeg-free",
@@ -18,6 +19,10 @@ INSTALL_HINT = {
     "magick": "ImageMagick",
     "soffice": "libreoffice-writer libreoffice-calc libreoffice-impress",
     "pdftoppm": "poppler-utils",
+    "pdftotext": "poppler-utils",
+    "pdfunite": "poppler-utils",
+    "gs": "ghostscript",
+    "pandoc": "pandoc",
 }
 
 
@@ -92,4 +97,16 @@ def preset_available(preset: Preset, st: DepStatus) -> tuple[bool, Optional[str]
         return (True, None) if b.get("soffice") else (False, _("Needs LibreOffice"))
     if preset.backend == "pdf":
         return (True, None) if b.get("pdftoppm") else (False, _("Needs poppler-utils"))
+    if preset.backend == "pandoc":
+        if not b.get("pandoc"):
+            return False, _("Needs pandoc")
+        if preset.output == "pdf" and not b.get("soffice"):
+            return False, _("Needs LibreOffice")
+        return True, None
+    if preset.backend == "pdftool":
+        if preset.output == "txt":
+            return (True, None) if b.get("pdftotext") else (False, _("Needs poppler-utils"))
+        return (True, None) if b.get("gs") else (False, _("Needs Ghostscript"))
+    if preset.backend == "pdfmerge":
+        return (True, None) if b.get("pdfunite") else (False, _("Needs poppler-utils"))
     return False, _("Unknown converter")
