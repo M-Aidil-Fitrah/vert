@@ -1,0 +1,132 @@
+import json
+
+import pytest
+
+from vert import presets
+
+
+def _raw_preset(**over):
+    data = {
+        "id": "x", "name": "X", "short": "X", "hint": "", "enabled": True,
+        "inputs": ["audio"], "backend": "ffmpeg", "output": "mp3", "options": {},
+        "filename": "{name}.{ext}", "output_dir": None,
+        "after": {"action": "keep", "move_to": None},
+    }
+    data.update(over)
+    return data
+
+
+def _raw_config(*items, version=1):
+    return {"version": version, "settings": {"max_jobs": 0, "notify_on_finish": True},
+            "presets": list(items)}
+
+
+def test_defaults_parse_and_roundtrip():
+    cfg = presets.load_defaults()
+    assert cfg.presets
+    assert presets.parse(presets.to_dict(cfg)) == cfg
+
+
+def test_default_ids_are_unique():
+    ids = [p.id for p in presets.load_defaults().presets]
+    assert len(ids) == len(set(ids))
+
+
+def test_load_creates_file_from_defaults(xdg):
+    cfg, warn = presets.load()
+    assert warn is None
+    assert presets.config_path().exists()
+    assert cfg == presets.load_defaults()
+
+
+def test_load_reads_existing_file(xdg):
+    p = presets.config_path()
+    p.parent.mkdir(parents=True)
+    p.write_text(json.dumps(_raw_config(_raw_preset(id="mine"))))
+    cfg, warn = presets.load()
+    assert warn is None
+    assert [x.id for x in cfg.presets] == ["mine"]
+
+
+def test_corrupt_file_is_backed_up(xdg):
+    p = presets.config_path()
+    p.parent.mkdir(parents=True)
+    p.write_text("{nope")
+    cfg, warn = presets.load()
+    assert warn
+    assert list(p.parent.glob("presets.json.bak-*"))
+    assert cfg == presets.load_defaults()
+    assert json.loads(p.read_text())["version"] == presets.SCHEMA_VERSION
+
+
+def test_future_version_is_backed_up(xdg):
+    p = presets.config_path()
+    p.parent.mkdir(parents=True)
+    p.write_text(json.dumps(_raw_config(_raw_preset(), version=99)))
+    cfg, warn = presets.load()
+    assert warn
+    assert list(p.parent.glob("presets.json.bak-*"))
+    assert cfg == presets.load_defaults()
+
+
+@pytest.mark.parametrize("bad", [
+    {"backend": "nope"},
+    {"inputs": []},
+    {"inputs": ["spreadsheet"]},
+    {"after": {"action": "delete", "move_to": None}},
+    {"after": {"action": "move", "move_to": None}},
+    {"id": ""},
+])
+def test_invalid_presets_rejected(bad):
+    with pytest.raises(presets.PresetError):
+        presets.parse(_raw_config(_raw_preset(**bad)))
+
+
+def test_duplicate_ids_rejected():
+    with pytest.raises(presets.PresetError):
+        presets.parse(_raw_config(_raw_preset(id="a"), _raw_preset(id="a")))
+
+
+def test_save_is_atomic(xdg, monkeypatch):
+    cfg, _ = presets.load()
+    p = presets.config_path()
+    before = p.read_text()
+
+    def boom(*a, **k):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(presets.json, "dump", boom)
+    with pytest.raises(OSError):
+        presets.save(cfg)
+    assert p.read_text() == before
+    assert not list(p.parent.glob("*.tmp"))
+
+
+def test_save_then_load_roundtrip(xdg):
+    cfg = presets.load_defaults()
+    cfg.presets[0].name = "Renamed"
+    presets.save(cfg)
+    loaded, warn = presets.load()
+    assert warn is None
+    assert loaded.presets[0].name == "Renamed"
+
+
+def test_matching_requires_all_categories():
+    cfg = presets.load_defaults()
+    ids = [p.id for p in presets.matching_presets(cfg, {"audio", "video"})]
+    assert "to-mp3" in ids
+    assert "to-mp4" not in ids
+    assert presets.matching_presets(cfg, {"image", "video"}) == []
+
+
+def test_matching_skips_disabled_and_keeps_order():
+    cfg = presets.load_defaults()
+    audio = presets.matching_presets(cfg, {"audio"})
+    ids = [p.id for p in audio]
+    assert "to-wav" not in ids
+    order = [p.id for p in cfg.presets if p.id in ids]
+    assert ids == order
+
+
+def test_matching_empty_selection_returns_nothing():
+    assert presets.matching_presets(presets.load_defaults(), set()) == []

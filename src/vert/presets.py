@@ -1,0 +1,189 @@
+"""Preset model and storage in ~/.config/vert/presets.json."""
+import json
+import os
+from dataclasses import asdict, dataclass, field
+from datetime import datetime
+from pathlib import Path
+from typing import Literal, Optional
+
+from vert import config
+from vert.i18n import _
+from vert.mime import CATEGORIES, Category
+
+SCHEMA_VERSION = 1
+BACKENDS = ("ffmpeg", "image", "document", "pdf", "img2pdf")
+AFTER_ACTIONS = ("keep", "trash", "move")
+
+Backend = Literal["ffmpeg", "image", "document", "pdf", "img2pdf"]
+
+
+class PresetError(ValueError):
+    pass
+
+
+@dataclass
+class AfterAction:
+    action: Literal["keep", "trash", "move"] = "keep"
+    move_to: Optional[str] = None
+
+
+@dataclass
+class Preset:
+    id: str
+    name: str
+    short: str
+    hint: str
+    enabled: bool
+    inputs: list[Category]
+    backend: Backend
+    output: str
+    options: dict = field(default_factory=dict)
+    filename: str = "{name}.{ext}"
+    output_dir: Optional[str] = None
+    after: AfterAction = field(default_factory=AfterAction)
+
+
+@dataclass
+class Settings:
+    max_jobs: int = 0
+    notify_on_finish: bool = True
+
+
+@dataclass
+class Config:
+    version: int
+    settings: Settings
+    presets: list[Preset]
+
+
+def config_path() -> Path:
+    return config.config_dir() / "presets.json"
+
+
+def _defaults_file() -> Path:
+    return config.DATADIR / "default-presets.json"
+
+
+def _req(d: dict, key: str, kind):
+    if key not in d:
+        raise PresetError(f"missing field '{key}'")
+    value = d[key]
+    if not isinstance(value, kind):
+        raise PresetError(f"field '{key}' has the wrong type")
+    return value
+
+
+def _parse_preset(d: dict) -> Preset:
+    if not isinstance(d, dict):
+        raise PresetError("preset must be an object")
+    pid = _req(d, "id", str)
+    if not pid:
+        raise PresetError("preset id is empty")
+    inputs = _req(d, "inputs", list)
+    if not inputs or any(i not in CATEGORIES for i in inputs):
+        raise PresetError(f"preset '{pid}' has invalid inputs")
+    backend = _req(d, "backend", str)
+    if backend not in BACKENDS:
+        raise PresetError(f"preset '{pid}' has unknown backend '{backend}'")
+    after_d = d.get("after") or {}
+    action = after_d.get("action", "keep")
+    move_to = after_d.get("move_to")
+    if action not in AFTER_ACTIONS:
+        raise PresetError(f"preset '{pid}' has unknown after-action '{action}'")
+    if action == "move" and not move_to:
+        raise PresetError(f"preset '{pid}' moves files but has no folder")
+    options = d.get("options") or {}
+    if not isinstance(options, dict):
+        raise PresetError(f"preset '{pid}' options must be an object")
+    output_dir = d.get("output_dir")
+    if output_dir is not None and not isinstance(output_dir, str):
+        raise PresetError(f"preset '{pid}' output_dir must be text")
+    return Preset(
+        id=pid,
+        name=_req(d, "name", str),
+        short=d.get("short") or _req(d, "output", str).upper(),
+        hint=d.get("hint", ""),
+        enabled=bool(d.get("enabled", True)),
+        inputs=list(inputs),
+        backend=backend,  # type: ignore[arg-type]
+        output=_req(d, "output", str),
+        options=dict(options),
+        filename=d.get("filename") or "{name}.{ext}",
+        output_dir=output_dir,
+        after=AfterAction(action=action, move_to=move_to),
+    )
+
+
+def parse(data: dict) -> Config:
+    if not isinstance(data, dict):
+        raise PresetError("configuration must be an object")
+    version = data.get("version")
+    if version != SCHEMA_VERSION:
+        raise PresetError(f"unsupported configuration version {version!r}")
+    s = data.get("settings") or {}
+    max_jobs = s.get("max_jobs", 0)
+    if not isinstance(max_jobs, int) or max_jobs < 0:
+        raise PresetError("max_jobs must be a whole number of 0 or more")
+    settings = Settings(max_jobs=max_jobs, notify_on_finish=bool(s.get("notify_on_finish", True)))
+    items = [_parse_preset(p) for p in _req(data, "presets", list)]
+    ids = [p.id for p in items]
+    if len(ids) != len(set(ids)):
+        raise PresetError("preset ids must be unique")
+    return Config(version=version, settings=settings, presets=items)
+
+
+def to_dict(cfg: Config) -> dict:
+    return asdict(cfg)
+
+
+def load_defaults() -> Config:
+    return parse(json.loads(_defaults_file().read_text(encoding="utf-8")))
+
+
+def save(cfg: Config, path: Optional[Path] = None) -> None:
+    path = path or config_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    try:
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(to_dict(cfg), fh, indent=2, ensure_ascii=False)
+            fh.write("\n")
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+
+
+def load(path: Optional[Path] = None) -> tuple[Config, Optional[str]]:
+    """Load the user's presets, creating or repairing the file as needed.
+
+    Returns the configuration and a warning to show the user, if any.
+    """
+    path = path or config_path()
+    if not path.exists():
+        cfg = load_defaults()
+        save(cfg, path)
+        return cfg, None
+    try:
+        return parse(json.loads(path.read_text(encoding="utf-8"))), None
+    except (OSError, ValueError) as exc:
+        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        backup = path.with_name(f"{path.name}.bak-{stamp}")
+        try:
+            os.replace(path, backup)
+        except OSError:
+            backup = None
+        cfg = load_defaults()
+        save(cfg, path)
+        where = backup.name if backup else path.name
+        return cfg, _("Your presets could not be read ({error}). Defaults were restored; "
+                      "the old file was kept as {file}.").format(error=exc, file=where)
+
+
+def matching_presets(cfg: Config, categories: set[Category]) -> list[Preset]:
+    if not categories:
+        return []
+    return [p for p in cfg.presets if p.enabled and categories <= set(p.inputs)]
+

@@ -1,7 +1,10 @@
 vert_sources = files(
   'vert/__init__.py',
   'vert/config.py',
+  'vert/i18n.py',
   'vert/main.py',
+  'vert/mime.py',
+  'vert/presets.py',
 )
 
 install_data(vert_sources, install_dir: pkgdatadir / 'vert')

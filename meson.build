@@ -22,4 +22,5 @@ conf.set('LOCALEDIR', localedir)
 conf.set('BINDIR', bindir)
 conf.set('PYTHON', python.full_path())
 
+subdir('data')
 subdir('src')
