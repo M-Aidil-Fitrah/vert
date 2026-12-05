@@ -1,5 +1,5 @@
 project('vert',
-  version: '0.4.0',
+  version: '0.4.1',
   meson_version: '>= 1.0',
   license: 'GPL-3.0-or-later',
 )

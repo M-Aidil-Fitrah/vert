@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-06
+
+### Fixed
+- "Restart Vert" after an update waits for the old window to close, so the new version always opens.
+- "Open folder" on a notification works reliably when Vert was not running.
+
 ## [0.4.0] - 2026-12-06
 
 ### Added
