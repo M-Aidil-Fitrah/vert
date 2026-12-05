@@ -19,6 +19,7 @@ GROUP_LABELS = {
 }
 GROUP_ICONS = {"audio": "audio", "video": "video", "image": "image", "documents": "office"}
 REVEAL_MS = 200
+SIDEBAR_WIDTH = 210
 
 
 def _ext_label(p: Preset) -> str:
@@ -32,7 +33,8 @@ class PresetSidebar(Gtk.Box):
 
     def __init__(self, on_select: Callable[[Preset], None],
                  on_action: Callable[[str, str], None], on_add: Callable[[str], None]):
-        super().__init__(orientation=Gtk.Orientation.VERTICAL, width_request=196)
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, width_request=SIDEBAR_WIDTH)
+        self.set_hexpand(False)  # stays narrow when the window is maximized
         self.add_css_class("vert-sidebar")
         self.on_select = on_select
         self.on_action = on_action

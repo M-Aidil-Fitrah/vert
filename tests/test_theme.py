@@ -40,3 +40,11 @@ def test_chevron_rotates_when_expanded():
     css = (config.DATADIR / "style.css").read_text()
     assert ".vert-cat.expanded .vert-chevron" in css
     assert "-gtk-icon-transform: rotate(90deg)" in css
+
+
+def test_sidebar_uses_window_background():
+    css = (config.DATADIR / "style.css").read_text()
+    block = css[css.index(".vert-sidebar {"):]
+    block = block[:block.index("}")]
+    assert "background-color" not in block
+    assert "border-right" in block

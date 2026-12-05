@@ -17,9 +17,12 @@ from vert.ui.preset_editor import CROSSFADE_MS, PresetEditor  # noqa: E402
 from vert.ui.sidebar import PresetSidebar  # noqa: E402
 
 
+CONTENT_MAX = 720
+
+
 class SettingsWindow(Gtk.ApplicationWindow):
     def __init__(self, app: Gtk.Application):
-        super().__init__(application=app, title="Vert", default_width=740, default_height=470)
+        super().__init__(application=app, title="Vert", default_width=880, default_height=580)
         self.add_css_class("vert-window")
         self.cfg, warning = presets.load()
         pending = presets.pop_restore_warning()
@@ -45,8 +48,11 @@ class SettingsWindow(Gtk.ApplicationWindow):
         self.main = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE,
                               transition_duration=CROSSFADE_MS, hexpand=True,
                               vexpand=True)
-        self.main.add_named(self.editor, "editor")
-        self.main.add_named(self.general, "general")
+        # Keep content at a readable width when the window is maximized.
+        self.main.add_named(Adw.Clamp(child=self.editor, maximum_size=CONTENT_MAX,
+                                      tightening_threshold=CONTENT_MAX), "editor")
+        self.main.add_named(Adw.Clamp(child=self.general, maximum_size=CONTENT_MAX,
+                                      tightening_threshold=CONTENT_MAX), "general")
 
         right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True)
         self.banner = Adw.Banner(title=warning or "", revealed=bool(warning))
