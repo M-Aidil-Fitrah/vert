@@ -1,4 +1,5 @@
 """ffmpeg command lines for audio and video presets."""
+import re
 import subprocess
 from pathlib import Path
 from typing import Optional
@@ -10,6 +11,7 @@ VIDEO_CONTAINERS = ("mp4", "m4v", "mov", "mkv", "webm", "avi")
 AUDIO_CODECS = {
     "mp3": "libmp3lame", "m4a": "aac", "aac": "aac", "ogg": "libvorbis", "oga": "libvorbis",
     "opus": "libopus", "flac": "flac", "wav": "pcm_s16le", "webm": "libopus",
+    "aiff": "pcm_s16be", "aif": "pcm_s16be",
 }
 LOUDNORM = "loudnorm=I=-16:TP=-1.5:LRA=11"
 AUDIO_KBPS = 128
@@ -105,10 +107,37 @@ def probe_sample_rate(src: Path) -> Optional[int]:
 
 
 def probe_duration(src: Path) -> Optional[float]:
+    """Seconds of media. Falls back to stream durations, then to reading the
+    timestamps (a quick stream copy) for files whose container has no duration."""
+    for entries in ("format=duration", "stream=duration"):
+        try:
+            out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", entries,
+                                  "-of", "csv=p=0", str(src)], capture_output=True, text=True,
+                                 timeout=15)
+            values = [float(v) for v in out.stdout.split() if v not in ("", "N/A")]
+            if values:
+                return max(values)
+        except (OSError, subprocess.SubprocessError, ValueError):
+            pass
     try:
-        out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
-                              "-of", "csv=p=0", str(src)], capture_output=True, text=True,
-                             timeout=15)
-        return float(out.stdout.strip())
+        out = subprocess.run(["ffmpeg", "-hide_banner", "-nostdin", "-i", str(src), "-map",
+                              "0:v:0?", "-map", "0:a:0?", "-c", "copy", "-f", "null", "-"],
+                             capture_output=True, text=True, timeout=120)
+        times = re.findall(r"time=(\d+):(\d+):(\d+\.?\d*)", out.stderr)
+        if times:
+            h, m, s = times[-1]
+            return int(h) * 3600 + int(m) * 60 + float(s)
     except (OSError, subprocess.SubprocessError, ValueError):
-        return None
+        pass
+    try:  # raw streams have no timestamps at all: frames / frame rate
+        out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0",
+                              "-count_packets", "-show_entries",
+                              "stream=avg_frame_rate,nb_read_packets", "-of", "csv=p=0",
+                              str(src)], capture_output=True, text=True, timeout=120)
+        rate, packets = out.stdout.strip().split(",")[:2]  # avg rate: r_frame_rate may be 2x
+        num, den = (int(x) for x in rate.split("/"))
+        if num and int(packets):
+            return int(packets) * den / num
+    except (OSError, subprocess.SubprocessError, ValueError):
+        pass
+    return None
