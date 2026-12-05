@@ -136,6 +136,19 @@ class PresetEditor(Gtk.Stack):
         sub.add_css_class("vert-subtitle")
         titles.append(sub)
         head.append(titles)
+        star = Gtk.ToggleButton(active=p.favorite, valign=Gtk.Align.START,
+                                icon_name="starred-symbolic" if p.favorite
+                                else "non-starred-symbolic",
+                                tooltip_text=_("Favorite: always first in the ring"))
+        star.add_css_class("flat")
+        star.add_css_class("vert-star")
+
+        def starred(w):
+            if self._set("favorite", w.get_active()):
+                w.set_icon_name("starred-symbolic" if w.get_active() else "non-starred-symbolic")
+
+        star.connect("toggled", starred)
+        head.append(star)
         switch = Gtk.Switch(active=p.enabled, valign=Gtk.Align.START,
                             tooltip_text=_("Show in the format ring"))
         switch.connect("notify::active", lambda w, _p: self._set("enabled", w.get_active()))
@@ -167,9 +180,14 @@ class PresetEditor(Gtk.Stack):
                                   vexpand=True)
 
     def _inputs_row(self, p: Preset) -> Gtk.Widget:
-        chips = Gtk.Box(spacing=6)
+        if "any" in p.inputs:
+            return _row(_("File types"), None, _("All files and folders."))
+        chips = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=8,
+                            column_spacing=6, row_spacing=6, homogeneous=False)
         selected = list(p.inputs)
         for cat in CATEGORIES:
+            if cat == "other":
+                continue
             chip = Gtk.ToggleButton(label=CATEGORY_LABELS[cat](), active=cat in selected)
             chip.add_css_class("vert-chip")
 
@@ -186,6 +204,7 @@ class PresetEditor(Gtk.Stack):
 
             chip.connect("toggled", toggled)
             chips.append(chip)
+            chips.get_last_child().set_focusable(False)
         row = _row(_("File types"), None, _("The preset only appears for these files."))
         chips.set_margin_top(8)
         row.get_first_child().append(chips)

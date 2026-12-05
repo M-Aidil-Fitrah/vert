@@ -29,6 +29,8 @@ class GeneralPage(Gtk.ScrolledWindow):
         self.on_change = on_change
         self.on_status = on_status
         self.on_install_started = on_install_started or (lambda: None)
+        self.on_export = None
+        self.on_import = None
         self.box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin_top=20,
                            margin_bottom=20, margin_start=24, margin_end=24)
         self.set_child(self.box)
@@ -46,10 +48,26 @@ class GeneralPage(Gtk.ScrolledWindow):
         jobs.connect("notify::selected", self._jobs_changed)
         notify = Gtk.Switch(active=self.settings.notify_on_finish)
         notify.connect("notify::active", self._notify_changed)
+        progress = Gtk.Switch(active=self.settings.show_progress)
+        progress.connect("notify::active", self._progress_changed)
         for w in _section(_("Converting"), [
                 _row(_("Files at the same time"), jobs,
                      _("Automatic uses one per processor core.")),
+                _row(_("Show progress window"), progress,
+                     _("When off, Vert works in the background and only notifies.")),
                 _row(_("Notify when finished"), notify)]):
+            self.box.append(w)
+
+        share = Gtk.Box(spacing=6)
+        export = Gtk.Button(label=_("Export…"))
+        export.connect("clicked", lambda _b: self.on_export and self.on_export())
+        imp = Gtk.Button(label=_("Import…"))
+        imp.connect("clicked", lambda _b: self.on_import and self.on_import())
+        share.append(export)
+        share.append(imp)
+        for w in _section(_("Presets"), [
+                _row(_("Share presets"), share,
+                     _("Save your presets to a file, or add presets from a friend's file."))]):
             self.box.append(w)
 
         rows = []
@@ -87,6 +105,10 @@ class GeneralPage(Gtk.ScrolledWindow):
 
     def _jobs_changed(self, dd, _pspec) -> None:
         self.settings.max_jobs = dd.get_selected()
+        self.on_change(self.settings)
+
+    def _progress_changed(self, sw, _pspec) -> None:
+        self.settings.show_progress = sw.get_active()
         self.on_change(self.settings)
 
     def _notify_changed(self, sw, _pspec) -> None:

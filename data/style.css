@@ -228,6 +228,9 @@ window.vert-window switch:checked { background-color: @vert_emerald; }
 .vert-danger { color: @vert_danger; }
 .vert-log { font-family: monospace; font-size: 0.9em; color: @vert_dim; }
 
+.vert-star-mark { color: @vert_emerald_text; -gtk-icon-size: 11px; }
+window.vert-window button.vert-star:checked { background-color: transparent; color: @vert_emerald_text; }
+
 /* ---- window controls and focus ---- */
 window.vert-window windowcontrols button {
   min-height: 22px;

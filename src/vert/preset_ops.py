@@ -44,6 +44,8 @@ def apply_field(preset: Preset, field: str, value) -> Preset:
         p.name = str(value).strip()
     elif field == "enabled":
         p.enabled = bool(value)
+    elif field == "favorite":
+        p.favorite = bool(value)
     elif field == "inputs":
         value = [v for v in value if v in CATEGORIES]
         if not value:

@@ -136,6 +136,10 @@ class PresetSidebar(Gtk.Box):
         if not p.enabled:
             btn.add_css_class("disabled")
         row = Gtk.Box(spacing=6)
+        if p.favorite:
+            star = Gtk.Image.new_from_icon_name("starred-symbolic")
+            star.add_css_class("vert-star-mark")
+            row.append(star)
         row.append(Gtk.Label(label=p.name, xalign=0, hexpand=True,
                              ellipsize=Pango.EllipsizeMode.END))
         ext = Gtk.Label(label=_ext_label(p))

@@ -135,3 +135,8 @@ def test_import_rejects_invalid(cfg):
         ops.import_presets(cfg, '{"version": 1, "presets": [{"id": "x"}]}')
     with pytest.raises(presets.PresetError):
         ops.import_presets(cfg, "not json")
+
+
+def test_apply_favorite(cfg):
+    p = ops.apply_field(_get(cfg, "to-mp3"), "favorite", True)
+    assert p.favorite is True
