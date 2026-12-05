@@ -2,7 +2,7 @@
 import shutil
 from pathlib import Path
 
-from vert.naming import unique_path
+from vert.naming import move_no_clobber, unique_path
 from vert.presets import AfterAction
 
 
@@ -32,4 +32,4 @@ def apply(after: AfterAction, inputs: list[Path]) -> None:
         dest = Path(after.move_to).expanduser()
         dest.mkdir(parents=True, exist_ok=True)
         for path in inputs:
-            shutil.move(str(path), str(unique_path(dest, path.name)))
+            move_no_clobber(path, unique_path(dest, path.name))

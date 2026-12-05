@@ -39,3 +39,48 @@ def temp_path(final: Path) -> Path:
     as "%d" in output names, and two runs on one file must not collide.
     """
     return final.parent / f".vert-tmp-{uuid.uuid4().hex[:12]}{final.suffix}"
+
+
+def move_no_clobber(src: Path, target: Path) -> Path:
+    """Move a file or folder to target (or "target (n)") without ever replacing
+    anything that exists there, also across filesystems."""
+    import errno
+    import os
+    import shutil
+    while True:
+        if src.is_dir() and not src.is_symlink():
+            try:
+                target.mkdir()  # claim the name
+            except FileExistsError:
+                target = unique_path(target.parent, target.name)
+                continue
+            try:
+                os.rename(src, target)  # replaces only our own empty folder
+            except OSError as exc:
+                if exc.errno != errno.EXDEV:
+                    target.rmdir()
+                    raise
+                shutil.copytree(src, target, symlinks=True, dirs_exist_ok=True)
+                shutil.rmtree(src)
+            return target
+        try:
+            os.link(src, target)
+        except FileExistsError:
+            target = unique_path(target.parent, target.name)
+            continue
+        except OSError as exc:
+            if exc.errno == errno.EXDEV:
+                staged = target.parent / f".vert-move-{os.getpid()}-{target.name}"
+                shutil.copy2(src, staged)
+                try:
+                    return move_no_clobber(staged, target)
+                finally:
+                    src.unlink(missing_ok=True)
+            # Filesystems without hard links (FAT, some network mounts).
+            if target.exists() or target.is_symlink():
+                target = unique_path(target.parent, target.name)
+                continue
+            os.replace(src, target)
+            return target
+        src.unlink()
+        return target
