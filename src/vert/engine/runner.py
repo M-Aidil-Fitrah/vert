@@ -1,0 +1,243 @@
+"""Run jobs in parallel worker threads."""
+import errno
+import os
+import shutil
+import signal
+import subprocess
+import threading
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable, Literal, Optional
+
+from vert.engine import actions
+from vert.engine.ffmpeg import VIDEO_OUTPUTS
+from vert.engine.job import Job
+from vert.i18n import _
+from vert.naming import unique_path
+
+Status = Literal["waiting", "running", "done", "failed", "cancelled"]
+
+MAX_VIDEO = 2
+MAX_DOCUMENT = 1
+
+
+@dataclass
+class JobState:
+    status: Status = "waiting"
+    progress: Optional[float] = None
+    error: Optional[str] = None
+    log: str = ""
+    outputs: list[Path] = field(default_factory=list)
+
+
+def _group(job: Job) -> Optional[str]:
+    if job.kind == "document":
+        return "document"
+    if job.kind == "ffmpeg" and job.preset.output in VIDEO_OUTPUTS and job.preset.output != "mkv":
+        return "video"
+    return None
+
+
+def _limit(group: Optional[str]) -> Optional[int]:
+    return {"video": MAX_VIDEO, "document": MAX_DOCUMENT}.get(group)
+
+
+def _remove(path: Path) -> None:
+    if path.is_dir() and not path.is_symlink():
+        shutil.rmtree(path, ignore_errors=True)
+    else:
+        path.unlink(missing_ok=True)
+
+
+def _explain(stderr: str, folder: Path) -> str:
+    low = stderr.lower()
+    if "no space left" in low:
+        return _("Not enough disk space")
+    if "permission denied" in low:
+        return _("No permission to write to {folder}").format(folder=folder)
+    lines = [ln.strip() for ln in stderr.splitlines() if ln.strip()]
+    return (lines[-1] if lines else _("The converter stopped unexpectedly"))[:200]
+
+
+def _explain_oserror(exc: OSError, folder: Path) -> str:
+    if exc.errno == errno.ENOSPC:
+        return _("Not enough disk space")
+    if exc.errno in (errno.EACCES, errno.EPERM, errno.EROFS):
+        return _("No permission to write to {folder}").format(folder=folder)
+    return str(exc)[:200]
+
+
+def _move_no_clobber(src: Path, target: Path) -> Path:
+    """Move src to target without ever replacing an existing file."""
+    while True:
+        try:
+            os.link(src, target)
+        except FileExistsError:
+            target = unique_path(target.parent, target.name)
+            continue
+        except OSError:
+            # Filesystems without hard links (FAT, some network mounts).
+            if target.exists() or target.is_symlink():
+                target = unique_path(target.parent, target.name)
+            os.replace(src, target)
+            return target
+        src.unlink()
+        return target
+
+
+class _Cancelled(Exception):
+    pass
+
+
+class Runner:
+    def __init__(self, jobs: list[Job], max_jobs: int,
+                 on_update: Callable[[int, JobState], None]):
+        self.jobs = jobs
+        self.max_jobs = max_jobs or os.cpu_count() or 2
+        self.on_update = on_update
+        self.states = [JobState() for _job in jobs]
+        self._cond = threading.Condition()
+        self._running: dict[int, Optional[subprocess.Popen]] = {}
+        self._cancelled = False
+        self._threads: list[threading.Thread] = []
+        self._scheduler: Optional[threading.Thread] = None
+
+    # -- public -------------------------------------------------------------
+    def start(self) -> None:
+        self._scheduler = threading.Thread(target=self._schedule, daemon=True)
+        self._scheduler.start()
+
+    def cancel(self) -> None:
+        with self._cond:
+            self._cancelled = True
+            procs = [p for p in self._running.values() if p is not None]
+            self._cond.notify_all()
+        for proc in procs:
+            try:
+                os.killpg(proc.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+
+    def wait(self) -> list[JobState]:
+        if self._scheduler:
+            self._scheduler.join()
+        for t in self._threads:
+            t.join()
+        return self.states
+
+    # -- scheduling ---------------------------------------------------------
+    def _emit(self, index: int) -> None:
+        self.on_update(index, self.states[index])
+
+    def _can_start(self, index: int) -> bool:
+        if len(self._running) >= self.max_jobs:
+            return False
+        group = _group(self.jobs[index])
+        limit = _limit(group)
+        if limit is None:
+            return True
+        active = sum(1 for i in self._running if _group(self.jobs[i]) == group)
+        return active < limit
+
+    def _schedule(self) -> None:
+        pending = list(range(len(self.jobs)))
+        while True:
+            with self._cond:
+                if self._cancelled:
+                    for i in pending:
+                        self.states[i].status = "cancelled"
+                        self._emit(i)
+                    return
+                if not pending:
+                    return
+                startable = next((i for i in pending if self._can_start(i)), None)
+                if startable is None:
+                    self._cond.wait(0.2)
+                    continue
+                pending.remove(startable)
+                self._running[startable] = None
+            thread = threading.Thread(target=self._work, args=(startable,), daemon=True)
+            self._threads.append(thread)
+            thread.start()
+
+    # -- one job ------------------------------------------------------------
+    def _work(self, index: int) -> None:
+        job, state = self.jobs[index], self.states[index]
+        state.status = "running"
+        self._emit(index)
+        try:
+            self._execute(index, job, state)
+            if self._cancelled:
+                raise _Cancelled
+            state.outputs = self._finalize(job)
+            state.progress = 1.0
+            state.status = "done"
+            try:
+                actions.apply(job.preset.after, job.inputs)
+            except OSError as exc:
+                state.error = _("Converted, but the original could not be handled: {error}"
+                                ).format(error=exc)
+        except _Cancelled:
+            _remove(job.tmp)
+            state.status = "cancelled"
+        except OSError as exc:
+            _remove(job.tmp)
+            state.status = "failed"
+            state.error = _explain_oserror(exc, job.final.parent)
+        except RuntimeError as exc:
+            _remove(job.tmp)
+            state.status = "failed"
+            state.error = str(exc)
+        finally:
+            with self._cond:
+                self._running.pop(index, None)
+                self._cond.notify_all()
+            self._emit(index)
+
+    def _execute(self, index: int, job: Job, state: JobState) -> None:
+        job.final.parent.mkdir(parents=True, exist_ok=True)
+        if job.kind in ("document", "pdf"):
+            job.tmp.mkdir()
+        with self._cond:
+            if self._cancelled:
+                raise _Cancelled
+            proc = subprocess.Popen(job.argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                    stdin=subprocess.DEVNULL, text=True, errors="replace",
+                                    start_new_session=True)
+            self._running[index] = proc
+        err_chunks: list[str] = []
+        reader = threading.Thread(target=lambda: err_chunks.append(proc.stderr.read()),
+                                  daemon=True)
+        reader.start()
+        for line in proc.stdout:
+            if job.kind == "ffmpeg" and job.duration_s and line.startswith("out_time_us="):
+                try:
+                    seconds = int(line.split("=", 1)[1]) / 1_000_000
+                except ValueError:
+                    continue
+                state.progress = max(0.0, min(seconds / job.duration_s, 0.99))
+                self._emit(index)
+        code = proc.wait()
+        reader.join()
+        state.log = "".join(err_chunks)
+        if self._cancelled:
+            raise _Cancelled
+        if code != 0:
+            raise RuntimeError(_explain(state.log, job.final.parent))
+
+    def _finalize(self, job: Job) -> list[Path]:
+        if job.kind == "pdf":
+            outputs = []
+            for page in sorted(job.tmp.iterdir()):
+                outputs.append(_move_no_clobber(page, job.final.parent / page.name))
+            job.tmp.rmdir()
+            return outputs
+        produced = job.tmp
+        if job.kind == "document":
+            produced = job.tmp / f"{job.inputs[0].stem}.pdf"
+            if not produced.exists():
+                raise RuntimeError(_("LibreOffice did not produce a PDF"))
+        target = _move_no_clobber(produced, job.final)
+        if job.kind == "document":
+            _remove(job.tmp)
+        return [target]
