@@ -1,0 +1,8 @@
+#!@PYTHON@
+import sys
+
+sys.path.insert(0, "@PKGDATADIR@")
+
+from vert.main import main  # noqa: E402
+
+sys.exit(main(sys.argv[1:]))

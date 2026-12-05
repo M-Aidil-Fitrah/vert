@@ -1,0 +1,25 @@
+project('vert',
+  version: '0.1.0',
+  meson_version: '>= 1.0',
+  license: 'GPL-3.0-or-later',
+)
+
+app_id = 'io.github.M_Aidil_Fitrah.Vert'
+
+python = import('python').find_installation('python3')
+
+prefix = get_option('prefix')
+datadir = prefix / get_option('datadir')
+bindir = prefix / get_option('bindir')
+localedir = prefix / get_option('localedir')
+pkgdatadir = datadir / meson.project_name()
+
+conf = configuration_data()
+conf.set('VERSION', meson.project_version())
+conf.set('APP_ID', app_id)
+conf.set('PKGDATADIR', pkgdatadir)
+conf.set('LOCALEDIR', localedir)
+conf.set('BINDIR', bindir)
+conf.set('PYTHON', python.full_path())
+
+subdir('src')
