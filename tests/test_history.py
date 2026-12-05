@@ -27,10 +27,10 @@ def test_undo_trashes_outputs_and_marks_entry(xdg, tmp_path):
     history.record(preset_by_id("to-mp3"), [tmp_path / "a.wav"], [out, tmp_path / "gone.mp3"])
     entry = history.load()[0]
     trashed = []
-    assert history.undo(entry.id, trash=trashed.append) == [out]
+    assert history.undo(entry.id, trash=trashed.append).moved == [out]
     assert trashed == [out]
     assert history.load()[0].undone
-    assert history.undo(entry.id, trash=trashed.append) == []  # second undo does nothing
+    assert history.undo(entry.id, trash=trashed.append).moved == []  # second undo: nothing
 
 
 def test_corrupt_history_is_empty(xdg):

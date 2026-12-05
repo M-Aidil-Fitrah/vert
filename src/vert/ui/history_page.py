@@ -86,8 +86,17 @@ class HistoryPage(Gtk.ScrolledWindow):
         return row
 
     def _undo(self, entry_id: str) -> None:
-        moved = history.undo(entry_id)
+        try:
+            result = history.undo(entry_id)
+            parts = [_("Moved {n} file(s) to Trash").format(n=len(result.moved))]
+            if result.changed:
+                parts.append(_("kept {n} changed since").format(n=len(result.changed)))
+            if result.failed:
+                parts.append(_("could not move {n}").format(n=len(result.failed)))
+            message = ", ".join(parts)
+        except OSError as exc:
+            message = _("Could not undo: {error}").format(error=exc)
         show = getattr(self.get_root(), "toast", None)
         if callable(show):
-            show(_("Moved {n} file(s) to Trash").format(n=len(moved)))
+            show(message)
         self.refresh()
