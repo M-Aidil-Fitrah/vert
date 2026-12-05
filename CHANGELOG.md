@@ -9,6 +9,12 @@ All notable changes to this project are documented here.
 ### Fixed
 - "Restart Vert" after an update waits for the old window to close, so the new version always opens.
 - "Open folder" on a notification works reliably when Vert was not running.
+- Right-clicking in Files never waits for the converter checks.
+- Moving the original after converting never replaces a file that appears at the same moment.
+- WhatsApp compression finds the length of live recordings and raw video, so the size target holds.
+- Even out volume works on AIFF files.
+- Updating removes files the new version no longer uses, and a failed install puts the previous files back.
+- Faint text is easier to read in both styles.
 
 ## [0.4.0] - 2026-12-06
 
