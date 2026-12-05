@@ -19,3 +19,7 @@ src/vert/installer.py
 src/vert/history.py
 src/vert/ui/history_page.py
 src/vert/ui/password_dialog.py
+src/vert/updater.py
+src/vert/ui/update_window.py
+src/vert/ui/welcome.py
+src/vert/ui/app_actions.py

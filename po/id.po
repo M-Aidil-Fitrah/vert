@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vert\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 01:31+0700\n"
+"POT-Creation-Date: 2026-12-06 02:19+0700\n"
 "PO-Revision-Date: 2026-12-05 22:27+0700\n"
 "Last-Translator: Muhammad Aidil Fitrah\n"
 "Language-Team: none\n"
@@ -82,7 +82,7 @@ msgstr "Preset ini butuh password"
 msgid "Vert could not convert"
 msgstr "Vert tidak bisa mengonversi"
 
-#: src/vert/main.py:245
+#: src/vert/main.py:249
 msgid "No conversion is available for these files"
 msgstr "Tidak ada konversi yang tersedia untuk file ini"
 
@@ -101,7 +101,7 @@ msgid "{n} file"
 msgid_plural "{n} files"
 msgstr[0] "{n} file"
 
-#: src/vert/presets.py:215
+#: src/vert/presets.py:219
 #, python-brace-format
 msgid ""
 "Your presets could not be read ({error}). Defaults were restored; the old "
@@ -110,20 +110,20 @@ msgstr ""
 "Preset tidak bisa dibaca ({error}). Preset bawaan dipulihkan; file lama "
 "disimpan sebagai {file}."
 
-#: src/vert/engine/runner.py:56 src/vert/engine/runner.py:65
+#: src/vert/engine/runner.py:76 src/vert/engine/runner.py:85
 msgid "Not enough disk space"
 msgstr "Ruang disk tidak cukup"
 
-#: src/vert/engine/runner.py:58 src/vert/engine/runner.py:67
+#: src/vert/engine/runner.py:78 src/vert/engine/runner.py:87
 #, python-brace-format
 msgid "No permission to write to {folder}"
 msgstr "Tidak ada izin menulis ke {folder}"
 
-#: src/vert/engine/runner.py:60
+#: src/vert/engine/runner.py:80
 msgid "The converter stopped unexpectedly"
 msgstr "Konverter berhenti tiba-tiba"
 
-#: src/vert/engine/runner.py:102
+#: src/vert/engine/runner.py:122
 #, python-brace-format
 msgid ""
 "The result is {size:.0f} MB, larger than the {target:g} MB target. Try a "
@@ -132,25 +132,25 @@ msgstr ""
 "Hasilnya {size:.0f} MB, lebih besar dari target {target:g} MB. Coba video "
 "yang lebih pendek."
 
-#: src/vert/engine/runner.py:233
+#: src/vert/engine/runner.py:276
 #, python-brace-format
 msgid "Converted, but the original could not be handled: {error}"
 msgstr "Berhasil dikonversi, tapi file asli tidak bisa diproses: {error}"
 
-#: src/vert/engine/runner.py:315
+#: src/vert/engine/runner.py:358
 msgid "LibreOffice did not produce the file"
 msgstr "LibreOffice tidak menghasilkan file"
 
-#: src/vert/ui/donut.py:110
+#: src/vert/ui/donut.py:122
 msgid "More"
 msgstr "Lainnya"
 
-#: src/vert/ui/donut.py:110
+#: src/vert/ui/donut.py:122
 #, python-brace-format
 msgid "{n} more"
 msgstr "{n} lagi"
 
-#: src/vert/ui/donut.py:266
+#: src/vert/ui/donut.py:296
 msgid "Esc to cancel"
 msgstr "Esc untuk batal"
 
@@ -454,6 +454,10 @@ msgstr "di sini"
 msgid "Convert with Vert"
 msgstr "Konversi dengan Vert"
 
+#: nautilus/vert_nautilus.py.in:59
+msgid "Convert again: {name}"
+msgstr "Konversi lagi: {name}"
+
 #: src/vert/ui/progress_text.py:13
 #, python-brace-format
 msgid "{done} of {total} done"
@@ -464,12 +468,12 @@ msgstr "{done} dari {total} selesai"
 msgid "{n} done"
 msgstr "{n} selesai"
 
-#: src/vert/ui/progress_text.py:16 src/vert/ui/progress_text.py:46
+#: src/vert/ui/progress_text.py:16 src/vert/ui/progress_text.py:77
 #, python-brace-format
 msgid "{n} failed"
 msgstr "{n} gagal"
 
-#: src/vert/ui/progress_text.py:24 src/vert/ui/general_page.py:53
+#: src/vert/ui/progress_text.py:24 src/vert/ui/general_page.py:54
 msgid "Converting"
 msgstr "Mengonversi"
 
@@ -489,30 +493,34 @@ msgstr "Gagal"
 msgid "Cancelled"
 msgstr "Dibatalkan"
 
-#: src/vert/ui/progress_text.py:44
+#: src/vert/ui/progress_text.py:75
 #, python-brace-format
 msgid "{n} file converted"
 msgid_plural "{n} files converted"
 msgstr[0] "{n} file dikonversi"
 
-#: src/vert/ui/progress_window.py:48
+#: src/vert/ui/progress_window.py:36
+msgid "Cancel this file"
+msgstr "Batalkan file ini"
+
+#: src/vert/ui/progress_window.py:59
 msgid "Show log"
 msgstr "Lihat log"
 
-#: src/vert/ui/progress_window.py:93
+#: src/vert/ui/progress_window.py:108
 #, python-brace-format
 msgid "Converting to {format}"
 msgstr "Mengonversi ke {format}"
 
-#: src/vert/ui/progress_window.py:114 src/vert/ui/password_dialog.py:54
+#: src/vert/ui/progress_window.py:130 src/vert/ui/password_dialog.py:54
 msgid "Cancel"
 msgstr "Batalkan"
 
-#: src/vert/ui/progress_window.py:116
+#: src/vert/ui/progress_window.py:132 src/vert/ui/app_actions.py:59
 msgid "Open folder"
 msgstr "Buka folder"
 
-#: src/vert/ui/progress_window.py:151
+#: src/vert/ui/progress_window.py:169 src/vert/ui/update_window.py:159
 msgid "Close"
 msgstr "Tutup"
 
@@ -544,27 +552,35 @@ msgstr "nonaktif"
 msgid "same"
 msgstr "sama"
 
-#: src/vert/ui/sidebar.py:54
+#: src/vert/ui/sidebar.py:49
+msgid "Search presets"
+msgstr "Cari preset"
+
+#: src/vert/ui/sidebar.py:58
 msgid "Add preset"
 msgstr "Tambah preset"
 
-#: src/vert/ui/sidebar.py:152
+#: src/vert/ui/sidebar.py:99
+msgid "No preset matches"
+msgstr "Tidak ada preset yang cocok"
+
+#: src/vert/ui/sidebar.py:169
 msgid "Duplicate"
 msgstr "Duplikat"
 
-#: src/vert/ui/sidebar.py:152
+#: src/vert/ui/sidebar.py:169
 msgid "Move up"
 msgstr "Naikkan"
 
-#: src/vert/ui/sidebar.py:153
+#: src/vert/ui/sidebar.py:170
 msgid "Move down"
 msgstr "Turunkan"
 
-#: src/vert/ui/sidebar.py:153
+#: src/vert/ui/sidebar.py:170
 msgid "Reset to default"
 msgstr "Kembalikan ke bawaan"
 
-#: src/vert/ui/sidebar.py:154
+#: src/vert/ui/sidebar.py:171
 msgid "Delete"
 msgstr "Hapus"
 
@@ -775,73 +791,98 @@ msgstr "Dipindah ke {folder}"
 msgid "Original file"
 msgstr "File asli"
 
-#: src/vert/ui/general_page.py:42 src/vert/ui/settings_window.py:41
+#: src/vert/ui/general_page.py:43 src/vert/ui/settings_window.py:41
 msgid "General"
 msgstr "Umum"
 
-#: src/vert/ui/general_page.py:46
+#: src/vert/ui/general_page.py:47
 msgid "Automatic"
 msgstr "Otomatis"
 
-#: src/vert/ui/general_page.py:54
+#: src/vert/ui/general_page.py:55
 msgid "Files at the same time"
 msgstr "File sekaligus"
 
-#: src/vert/ui/general_page.py:55
+#: src/vert/ui/general_page.py:56
 msgid "Automatic uses one per processor core."
 msgstr "Otomatis memakai satu per inti prosesor."
 
-#: src/vert/ui/general_page.py:56
+#: src/vert/ui/general_page.py:57
 msgid "Show progress window"
 msgstr "Tampilkan jendela progress"
 
-#: src/vert/ui/general_page.py:57
+#: src/vert/ui/general_page.py:58
 msgid "When off, Vert works in the background and only notifies."
 msgstr ""
 "Bila mati, Vert bekerja di latar belakang dan hanya memberi notifikasi."
 
-#: src/vert/ui/general_page.py:58
+#: src/vert/ui/general_page.py:59
 msgid "Notify when finished"
 msgstr "Beri notifikasi saat selesai"
 
-#: src/vert/ui/general_page.py:62
+#: src/vert/ui/general_page.py:64
+msgid "Check now"
+msgstr "Cek sekarang"
+
+#: src/vert/ui/general_page.py:66
+msgid "Updates"
+msgstr "Pembaruan"
+
+#: src/vert/ui/general_page.py:67
+#, python-brace-format
+msgid "Vert {v}"
+msgstr "Vert {v}"
+
+#: src/vert/ui/general_page.py:68
+msgid "Updates come from the Vert releases on GitHub."
+msgstr "Pembaruan diambil dari rilis Vert di GitHub."
+
+#: src/vert/ui/general_page.py:69
+msgid "Check for updates automatically"
+msgstr "Cek pembaruan otomatis"
+
+#: src/vert/ui/general_page.py:70
+msgid "At most once a day."
+msgstr "Paling sering sekali sehari."
+
+#: src/vert/ui/general_page.py:74
 msgid "Export…"
 msgstr "Ekspor…"
 
-#: src/vert/ui/general_page.py:64
+#: src/vert/ui/general_page.py:76
 msgid "Import…"
 msgstr "Impor…"
 
-#: src/vert/ui/general_page.py:68
+#: src/vert/ui/general_page.py:80
 msgid "Presets"
 msgstr "Preset"
 
-#: src/vert/ui/general_page.py:69
+#: src/vert/ui/general_page.py:81
 msgid "Share presets"
 msgstr "Bagikan preset"
 
-#: src/vert/ui/general_page.py:70
+#: src/vert/ui/general_page.py:82
 msgid "Save your presets to a file, or add presets from a friend's file."
 msgstr "Simpan presetmu ke file, atau tambahkan preset dari file temanmu."
 
-#: src/vert/ui/general_page.py:83
+#: src/vert/ui/general_page.py:95
 #, python-brace-format
 msgid "Not installed ({pkgs})"
 msgstr "Belum terpasang ({pkgs})"
 
-#: src/vert/ui/general_page.py:88 src/vert/ui/general_page.py:90
+#: src/vert/ui/general_page.py:100 src/vert/ui/general_page.py:102
 msgid "H.264 video encoder"
 msgstr "Encoder video H.264"
 
-#: src/vert/ui/general_page.py:92
+#: src/vert/ui/general_page.py:104
 msgid "MP4 needs ffmpeg from RPM Fusion (adds the RPM Fusion repository)."
 msgstr "MP4 butuh ffmpeg dari RPM Fusion (menambahkan repositori RPM Fusion)."
 
-#: src/vert/ui/general_page.py:94
+#: src/vert/ui/general_page.py:106 src/vert/ui/welcome.py:71
 msgid "Converters"
 msgstr "Konverter"
 
-#: src/vert/ui/general_page.py:96
+#: src/vert/ui/general_page.py:108
 msgid "Check again"
 msgstr "Cek lagi"
 
@@ -849,71 +890,87 @@ msgstr "Cek lagi"
 msgid "History"
 msgstr "Riwayat"
 
-#: src/vert/ui/settings_window.py:120
+#: src/vert/ui/settings_window.py:78
+msgid "See what's new"
+msgstr "Lihat apa yang baru"
+
+#: src/vert/ui/settings_window.py:131
 #, python-brace-format
 msgid "Could not save presets: {error}"
 msgstr "Preset tidak bisa disimpan: {error}"
 
-#: src/vert/ui/settings_window.py:198
+#: src/vert/ui/settings_window.py:204 src/vert/ui/update_window.py:79
+#: src/vert/ui/update_window.py:202
+#, python-brace-format
+msgid "Vert {v} is available"
+msgstr "Vert {v} tersedia"
+
+#: src/vert/ui/settings_window.py:209
+#, python-brace-format
+msgid "Vert {v} is up to date"
+msgstr "Vert {v} sudah versi terbaru"
+
+#: src/vert/ui/settings_window.py:252
 msgid "Export presets"
 msgstr "Ekspor preset"
 
-#: src/vert/ui/settings_window.py:208
+#: src/vert/ui/settings_window.py:262
 msgid "choose a folder on this computer"
 msgstr "pilih folder di komputer ini"
 
-#: src/vert/ui/settings_window.py:211
+#: src/vert/ui/settings_window.py:265
+#, python-brace-format
 msgid "Could not export: {error}"
 msgstr "Tidak bisa mengekspor: {error}"
 
-#: src/vert/ui/settings_window.py:213
+#: src/vert/ui/settings_window.py:267
 msgid "Presets exported"
 msgstr "Preset diekspor"
 
-#: src/vert/ui/settings_window.py:218
+#: src/vert/ui/settings_window.py:272
 msgid "Import presets"
 msgstr "Impor preset"
 
-#: src/vert/ui/settings_window.py:225
+#: src/vert/ui/settings_window.py:279
 msgid "choose a file on this computer"
 msgstr "pilih file di komputer ini"
 
-#: src/vert/ui/settings_window.py:230
+#: src/vert/ui/settings_window.py:284
 #, python-brace-format
 msgid "Could not import: {error}"
 msgstr "Tidak bisa mengimpor: {error}"
 
-#: src/vert/ui/settings_window.py:234
+#: src/vert/ui/settings_window.py:288
 #, python-brace-format
 msgid "Added {n} preset(s)"
 msgstr "{n} preset ditambahkan"
 
-#: src/vert/preset_ops.py:44
+#: src/vert/preset_ops.py:58
 msgid "A preset needs a name"
 msgstr "Preset butuh nama"
 
-#: src/vert/preset_ops.py:53
+#: src/vert/preset_ops.py:67
 msgid "A preset needs at least one file type"
 msgstr "Preset butuh minimal satu jenis file"
 
-#: src/vert/preset_ops.py:68
+#: src/vert/preset_ops.py:82
 msgid "Unknown action"
 msgstr "Aksi tidak dikenal"
 
-#: src/vert/preset_ops.py:70
+#: src/vert/preset_ops.py:84
 msgid "Choose a folder to move originals to first"
 msgstr "Pilih dulu folder tujuan file asli"
 
-#: src/vert/preset_ops.py:106
+#: src/vert/preset_ops.py:120
 #, python-brace-format
 msgid "{name} (copy)"
 msgstr "{name} (salinan)"
 
-#: src/vert/preset_ops.py:138
+#: src/vert/preset_ops.py:152
 msgid "New preset"
 msgstr "Preset baru"
 
-#: src/vert/preset_ops.py:157
+#: src/vert/preset_ops.py:171
 msgid "This is not a Vert presets file"
 msgstr "Ini bukan file preset Vert"
 
@@ -989,33 +1046,35 @@ msgstr "dibatalkan, "
 msgid "{status}{time}, saved as {result}"
 msgstr "{status}{time}, disimpan sebagai {result}"
 
-#: src/vert/ui/history_page.py:77
+#: src/vert/ui/history_page.py:81
 msgid "Open"
 msgstr "Buka"
 
-#: src/vert/ui/history_page.py:81
+#: src/vert/ui/history_page.py:85 src/vert/ui/app_actions.py:62
 msgid "Undo"
 msgstr "Batalkan"
 
-#: src/vert/ui/history_page.py:82
+#: src/vert/ui/history_page.py:86
 msgid "Move the result to Trash"
 msgstr "Pindahkan hasilnya ke Trash"
 
-#: src/vert/ui/history_page.py:91
+#: src/vert/ui/history_page.py:95
 #, python-brace-format
 msgid "Moved {n} file(s) to Trash"
 msgstr "{n} file dipindah ke Trash"
 
-#: src/vert/ui/history_page.py:93
+#: src/vert/ui/history_page.py:97
 #, python-brace-format
 msgid "kept {n} changed since"
 msgstr "{n} dibiarkan karena sudah diubah"
 
-#: src/vert/ui/history_page.py:95
+#: src/vert/ui/history_page.py:99 src/vert/ui/app_actions.py:34
+#, python-brace-format
 msgid "could not move {n}"
 msgstr "{n} tidak bisa dipindah"
 
-#: src/vert/ui/history_page.py:98
+#: src/vert/ui/history_page.py:102
+#, python-brace-format
 msgid "Could not undo: {error}"
 msgstr "Tidak bisa dibatalkan: {error}"
 
@@ -1052,3 +1111,151 @@ msgstr "Ketik sekali lagi"
 #: src/vert/ui/password_dialog.py:56
 msgid "Protect"
 msgstr "Lindungi"
+
+#: src/vert/updater.py:156
+msgid "The download is not a valid release: {error}"
+msgstr "Unduhan bukan rilis yang valid: {error}"
+
+#: src/vert/updater.py:160
+msgid "The download does not look like a Vert release"
+msgstr "Unduhan tidak terlihat seperti rilis Vert"
+
+#: src/vert/updater.py:170
+msgid "{step} failed"
+msgstr "{step} gagal"
+
+#: src/vert/updater.py:176
+#, python-brace-format
+msgid "Not a release version: {v}"
+msgstr "Bukan versi rilis: {v}"
+
+#: src/vert/updater.py:180
+#, python-brace-format
+msgid "Downloading Vert {v}…"
+msgstr "Mengunduh Vert {v}…"
+
+#: src/vert/updater.py:184
+msgid "Could not download the update: {error}"
+msgstr "Pembaruan tidak bisa diunduh: {error}"
+
+#: src/vert/updater.py:187
+msgid "Building…"
+msgstr "Membangun…"
+
+#: src/vert/updater.py:190
+msgid "Installing…"
+msgstr "Memasang…"
+
+#: src/vert/updater.py:202
+#, python-brace-format
+msgid "Vert {v} is installed."
+msgstr "Vert {v} sudah terpasang."
+
+#: src/vert/ui/update_window.py:19
+msgid "No release notes were found."
+msgstr "Catatan rilis tidak ditemukan."
+
+#: src/vert/ui/update_window.py:23
+#, python-brace-format
+msgid "Version {v}"
+msgstr "Versi {v}"
+
+#: src/vert/ui/update_window.py:62
+#, python-brace-format
+msgid "What's new in Vert {v}"
+msgstr "Apa yang baru di Vert {v}"
+
+#: src/vert/ui/update_window.py:71
+msgid "Got it"
+msgstr "Mengerti"
+
+#: src/vert/ui/update_window.py:81
+#, python-brace-format
+msgid "You have Vert {v}."
+msgstr "Versi kamu Vert {v}."
+
+#: src/vert/ui/update_window.py:96
+msgid "Details"
+msgstr "Detail"
+
+#: src/vert/ui/update_window.py:101
+msgid "Later"
+msgstr "Nanti"
+
+#: src/vert/ui/update_window.py:103
+msgid "Update now"
+msgstr "Update sekarang"
+
+#: src/vert/ui/update_window.py:108
+msgid "Updating needs meson and an installed Vert"
+msgstr "Update butuh meson dan Vert yang terpasang"
+
+#: src/vert/ui/update_window.py:156
+#, python-brace-format
+msgid "The update did not finish: {error}. Vert was not changed."
+msgstr "Update tidak selesai: {error}. Vert tidak diubah."
+
+#: src/vert/ui/update_window.py:163
+#, python-brace-format
+msgid ""
+"Vert {v} is installed. Restart Files to update the menu, and restart Vert to "
+"use the new version."
+msgstr "Vert {v} sudah terpasang. Mulai ulang Files untuk memperbarui menu, lalu mulai ulang Vert untuk memakai versi baru."
+
+#: src/vert/ui/update_window.py:166 src/vert/ui/welcome.py:63
+#: src/vert/ui/welcome.py:65
+msgid "Restart Files"
+msgstr "Mulai ulang Files"
+
+#: src/vert/ui/update_window.py:168
+msgid "Restart Vert"
+msgstr "Mulai ulang Vert"
+
+#: src/vert/ui/update_window.py:178 src/vert/ui/welcome.py:87
+msgid "Restarted"
+msgstr "Dimulai ulang"
+
+#: src/vert/ui/update_window.py:203 src/vert/ui/welcome.py:69
+msgid "Show"
+msgstr "Lihat"
+
+#: src/vert/ui/welcome.py:16
+msgid "All converters are installed."
+msgstr "Semua konverter sudah terpasang."
+
+#: src/vert/ui/welcome.py:17
+#, python-brace-format
+msgid ""
+"{n} converter is not installed yet. The General page lists it with an "
+"Install button."
+msgid_plural ""
+"{n} converters are not installed yet. The General page lists them with "
+"Install buttons."
+msgstr[0] "{n} konverter belum terpasang. Halaman Umum menampilkannya dengan tombol Install."
+
+#: src/vert/ui/welcome.py:57
+msgid "Welcome to Vert"
+msgstr "Selamat datang di Vert"
+
+#: src/vert/ui/welcome.py:66
+msgid "Files loads the Vert menu when it starts."
+msgstr "Files memuat menu Vert saat dibuka."
+
+#: src/vert/ui/welcome.py:72
+msgid "Convert"
+msgstr "Konversi"
+
+#: src/vert/ui/welcome.py:73
+msgid ""
+"Right-click files in Files and choose Convert with Vert. Pick a format in "
+"the ring, or press 1–8, or type its name."
+msgstr "Klik kanan file di Files lalu pilih Konversi dengan Vert. Pilih format di donat, tekan 1–8, atau ketik namanya."
+
+#: src/vert/ui/welcome.py:77
+msgid "Start"
+msgstr "Mulai"
+
+#: src/vert/ui/app_actions.py:32
+msgid "Moved {n} file to Trash"
+msgid_plural "Moved {n} files to Trash"
+msgstr[0] "{n} file dipindah ke Trash"
