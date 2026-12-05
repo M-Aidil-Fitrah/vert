@@ -7,6 +7,10 @@
 
 <p align="center">Convert files straight from the GNOME Files context menu.</p>
 
+<p align="center">
+  <a href="https://github.com/M-Aidil-Fitrah/vert/actions/workflows/tests.yml"><img src="https://github.com/M-Aidil-Fitrah/vert/actions/workflows/tests.yml/badge.svg" alt="tests"></a>
+</p>
+
 ---
 
 Vert is a file converter for Fedora with GNOME. Right-click one or more files in
@@ -25,11 +29,19 @@ existing file, and never deletes an original permanently.
 |---|---|
 | Audio | MP3, AAC (m4a), OGG, FLAC, WAV, even out the volume |
 | Video | MP4, WebM, MKV, GIF, smaller MP4, WhatsApp-sized MP4 (under 16 MB), remove sound, audio formats |
-| Images (JPG, PNG, WebP, HEIC, GIF, …) | JPG, PNG, WebP, ICO, half size, PDF; WebP back to JPG or PNG |
-| Office documents (DOCX, ODT, PPTX, XLSX, …) | PDF |
-| PDF | PNG per page, plain text, smaller PDF, several PDFs merged into one |
+| Images (JPG, PNG, WebP, HEIC, SVG, GIF, …) | JPG, PNG, WebP, AVIF, ICO, half size, PDF; WebP, HEIC and SVG back to JPG or PNG |
+| Office documents (DOCX, ODT, PPTX, XLSX, …) | PDF; spreadsheets to CSV |
+| CSV | Excel (XLSX) |
+| PDF | PNG per page, plain text, Word, smaller PDF, split into pages, rotate, protect with a password, several PDFs merged into one |
 | Markdown | PDF, HTML, Word (DOCX) |
 | Plain text | PDF, Word (DOCX) |
+| Any files and folders | ZIP archive |
+| ZIP, 7z, RAR, tar.gz, tar.xz, … | Extracted into a new folder |
+
+The settings app also keeps a **history** of recent conversions (open the
+result or undo it), lets you **star** favorite presets so they lead the ring,
+**export and import** presets to share them, and can run conversions quietly
+with only a notification. Drop files onto the window to open the ring there.
 
 ## How it works
 
@@ -59,7 +71,7 @@ flowchart LR
 - Optional, for more presets:
 
   ```bash
-  sudo dnf install libreoffice-writer libreoffice-calc libreoffice-impress poppler-utils python3-img2pdf ghostscript pandoc
+  sudo dnf install libreoffice-writer libreoffice-calc libreoffice-impress poppler-utils python3-img2pdf ghostscript pandoc-cli zip 7zip qpdf ImageMagick-heic
   ```
 
   Missing tools are listed on the **General** page of the app, each with an
@@ -110,7 +122,12 @@ meson setup build && meson test -C build    # desktop file and metadata checks
    the change is still there.
 7. With the system language set to Indonesian the interface is in Indonesian.
 8. Select two PDFs: the ring offers **Merge**; with one PDF it does not.
-9. The app opens on **General**; a missing tool shows **Install** and **Copy command**.
+9. The app opens on **General**; a missing tool shows **Install** (opens a terminal
+   with the command) and **Copy command**.
+10. Select a folder: the ring offers **ZIP**; extract the ZIP: a new folder appears.
+11. *Protect PDF* asks for the password twice; the result asks for it when opened.
+12. Star a preset: it is first in the ring. Convert something, then undo it from
+    **History**: the result moves to Trash.
 
 ## License
 

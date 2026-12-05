@@ -4,6 +4,27 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-06
+
+### Added
+- Compress any files and folders to ZIP; extract ZIP, 7z, RAR and tar archives into a new folder.
+- PDF: split into pages, rotate, convert to Word, protect with a password (AES-256).
+- Images: SVG to PNG, to AVIF, HEIC to JPG.
+- Spreadsheets to CSV and CSV to Excel.
+- Starred presets lead the format ring.
+- History page with Open and Undo for the last 50 conversions.
+- Export and import presets.
+- Option to convert without the progress window (notification only).
+- Drop files onto the settings window to open the format ring.
+- Tests run on GitHub Actions for every push.
+
+### Changed
+- The Install button opens a terminal that runs the install command.
+- Folders and files of any type can be selected in Files.
+
+### Fixed
+- Choosing a preset while the General page is shown now opens the preset.
+
 ## [0.2.0] - 2026-12-05
 
 ### Added
