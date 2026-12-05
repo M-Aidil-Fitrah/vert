@@ -26,6 +26,7 @@ class Entry:
     outputs: list[str] = field(default_factory=list)
     undone: bool = False
     stamps: list = field(default_factory=list)  # [size, mtime_ns] per output when recorded
+    sizes: list = field(default_factory=list)   # [bytes before, bytes after]
 
 
 @dataclass
@@ -86,16 +87,19 @@ def _stamp(path: Path) -> list:
     return [st.st_size, st.st_mtime_ns]
 
 
-def record(preset: Preset, inputs: list[Path], outputs: list[Path]) -> None:
+def record(preset: Preset, inputs: list[Path], outputs: list[Path],
+           sizes: Optional[tuple] = None) -> Optional[str]:
     entry = Entry(id=uuid.uuid4().hex, time=datetime.now().isoformat(timespec="seconds"),
                   preset_id=preset.id, preset_name=preset.name,
                   inputs=[str(p) for p in inputs], outputs=[str(p) for p in outputs],
-                  stamps=[_stamp(Path(p)) for p in outputs])
+                  stamps=[_stamp(Path(p)) for p in outputs],
+                  sizes=list(sizes) if sizes else [])
     try:
         with _locked():
             _save(([entry] + load())[:LIMIT])
     except OSError:
-        pass  # history is a convenience; never fail a conversion over it
+        return None  # history is a convenience; never fail a conversion over it
+    return entry.id
 
 
 def undo(entry_id: str, trash: Optional[Callable[[Path], None]] = None) -> UndoResult:

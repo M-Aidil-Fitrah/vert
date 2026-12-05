@@ -30,6 +30,30 @@ def state_label(state: JobState) -> str:
     }[state.status]
 
 
+def human_size(n: int) -> str:
+    size = float(n)
+    for unit in ("B", "KB", "MB", "GB"):
+        if size < 1024 or unit == "GB":
+            if unit == "B":
+                return f"{int(size)} B"
+            text = f"{size:.1f}".rstrip("0").rstrip(".")
+            return f"{text} {unit}"
+        size /= 1024
+    return f"{n} B"
+
+
+def size_change(before, after):
+    """ "12 MB → 3.1 MB (−74%)", or None when a size is unknown."""
+    if before is None or after is None:
+        return None
+    text = f"{human_size(before)} → {human_size(after)}"
+    if before > 0:
+        pct = round((after - before) * 100 / before)
+        sign = "−" if pct < 0 else "+"
+        text += f" ({sign}{abs(pct)}%)"
+    return text
+
+
 def finished(states: list[JobState]) -> bool:
     return all(s.status not in ("waiting", "running") for s in states)
 

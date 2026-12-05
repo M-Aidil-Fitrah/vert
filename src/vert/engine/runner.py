@@ -29,6 +29,26 @@ class JobState:
     error: Optional[str] = None
     log: str = ""
     outputs: list[Path] = field(default_factory=list)
+    input_bytes: Optional[int] = None
+    output_bytes: Optional[int] = None
+    history_id: Optional[str] = None
+
+
+def path_size(path: Path) -> int:
+    """Bytes in a file, or in everything under a folder (symlinks not followed)."""
+    try:
+        if path.is_symlink() or path.is_file():
+            return path.lstat().st_size
+        total = 0
+        for root, _dirs, files in os.walk(path):
+            for name in files:
+                try:
+                    total += os.lstat(os.path.join(root, name)).st_size
+                except OSError:
+                    pass
+        return total
+    except OSError:
+        return 0
 
 
 def _group(job: Job) -> Optional[str]:
@@ -144,6 +164,7 @@ class Runner:
         self._cond = threading.Condition()
         self._running: dict[int, Optional[subprocess.Popen]] = {}
         self._cancelled = False
+        self._cancelled_jobs: set[int] = set()
         self._threads: list[threading.Thread] = []
         self._scheduler: Optional[threading.Thread] = None
 
@@ -162,6 +183,21 @@ class Runner:
                 os.killpg(proc.pid, signal.SIGTERM)
             except ProcessLookupError:
                 pass
+
+    def cancel_job(self, index: int) -> None:
+        """Stop one file; the others keep going."""
+        with self._cond:
+            self._cancelled_jobs.add(index)
+            proc = self._running.get(index)
+            self._cond.notify_all()
+        if proc is not None:
+            try:
+                os.killpg(proc.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+
+    def _is_cancelled(self, index: int) -> bool:
+        return self._cancelled or index in self._cancelled_jobs
 
     def shutdown(self) -> None:
         """Cancel, wait for workers to clean up, and remove any stray temp files."""
@@ -201,6 +237,10 @@ class Runner:
                         self.states[i].status = "cancelled"
                         self._emit(i)
                     return
+                for i in [i for i in pending if i in self._cancelled_jobs]:
+                    pending.remove(i)
+                    self.states[i].status = "cancelled"
+                    self._emit(i)
                 if not pending:
                     return
                 startable = next((i for i in pending if self._can_start(i)), None)
@@ -217,16 +257,19 @@ class Runner:
     def _work(self, index: int) -> None:
         job, state = self.jobs[index], self.states[index]
         state.status = "running"
+        state.input_bytes = sum(path_size(p) for p in job.inputs)
         self._emit(index)
         try:
             self._execute(index, job, state)
-            if self._cancelled:
+            if self._is_cancelled(index):
                 raise _Cancelled
             state.outputs = self._finalize(job)
+            state.output_bytes = sum(path_size(p) for p in state.outputs)
             state.progress = 1.0
             state.status = "done"
             state.error = _size_note(job, state.outputs)
-            history.record(job.preset, job.inputs, state.outputs)
+            state.history_id = history.record(job.preset, job.inputs, state.outputs,
+                                              (state.input_bytes, state.output_bytes))
             try:
                 actions.apply(job.preset.after, job.inputs)
             except OSError as exc:
@@ -265,7 +308,7 @@ class Runner:
     def _run_step(self, index: int, job: Job, state: JobState, argv: list[str],
                   track_progress: bool) -> None:
         with self._cond:
-            if self._cancelled:
+            if self._is_cancelled(index):
                 raise _Cancelled
             proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                     stdin=subprocess.DEVNULL, text=True, errors="replace",
@@ -287,7 +330,7 @@ class Runner:
         code = proc.wait()
         reader.join()
         state.log += "".join(err_chunks)
-        if self._cancelled:
+        if self._is_cancelled(index):
             raise _Cancelled
         if code != 0:
             raise RuntimeError(_explain(state.log, job.final.parent))
