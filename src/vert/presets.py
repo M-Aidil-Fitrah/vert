@@ -59,6 +59,9 @@ class Settings:
     show_progress: bool = True
     welcome_done: bool = False
     check_updates: bool = True
+    # Built-in presets this file has already been given; a new release adds the
+    # ones missing here, and a built-in the user deleted is not brought back.
+    known_defaults: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -153,7 +156,9 @@ def parse(data: dict) -> Config:
     settings = Settings(max_jobs=max_jobs, notify_on_finish=bool(s.get("notify_on_finish", True)),
                         show_progress=bool(s.get("show_progress", True)),
                         welcome_done=bool(s.get("welcome_done", False)),
-                        check_updates=bool(s.get("check_updates", True)))
+                        check_updates=bool(s.get("check_updates", True)),
+                        known_defaults=[str(x) for x in s.get("known_defaults") or []
+                                        if isinstance(x, str)])
     items = [_parse_preset(p) for p in _req(data, "presets", list)]
     ids = [p.id for p in items]
     if len(ids) != len(set(ids)):
@@ -166,7 +171,9 @@ def to_dict(cfg: Config) -> dict:
 
 
 def load_defaults() -> Config:
-    return parse(json.loads(_defaults_file().read_text(encoding="utf-8")))
+    cfg = parse(json.loads(_defaults_file().read_text(encoding="utf-8")))
+    cfg.settings.known_defaults = sorted(p.id for p in cfg.presets)
+    return cfg
 
 
 def save(cfg: Config, path: Optional[Path] = None) -> None:
@@ -194,6 +201,32 @@ def _translated_defaults() -> Config:
     return cfg
 
 
+def _group_key(p: Preset) -> str:
+    first = p.inputs[0]
+    if first in ("any", "archive", "folder", "other"):
+        return "files"
+    if first in ("office", "pdf", "markdown", "text", "csv"):
+        return "documents"
+    return first
+
+
+def add_new_defaults(cfg: Config) -> bool:
+    """Give an existing file the built-in presets added by newer releases."""
+    defaults = _translated_defaults().presets
+    known = set(cfg.settings.known_defaults) | {p.id for p in cfg.presets}
+    added = False
+    for d in defaults:
+        if d.id in known:
+            continue
+        same_group = [i for i, p in enumerate(cfg.presets) if _group_key(p) == _group_key(d)]
+        cfg.presets.insert(same_group[-1] + 1 if same_group else len(cfg.presets), d)
+        added = True
+    before = set(cfg.settings.known_defaults)
+    cfg.settings.known_defaults = sorted(before | {d.id for d in defaults})
+    added = added or set(cfg.settings.known_defaults) != before
+    return added
+
+
 def load(path: Optional[Path] = None) -> tuple[Config, Optional[str]]:
     """Load the user's presets, creating or repairing the file as needed.
 
@@ -205,21 +238,31 @@ def load(path: Optional[Path] = None) -> tuple[Config, Optional[str]]:
         save(cfg, path)
         return cfg, None
     try:
-        return parse(json.loads(path.read_text(encoding="utf-8"))), None
+        cfg = parse(json.loads(path.read_text(encoding="utf-8")))
     except (OSError, ValueError, TypeError, AttributeError) as exc:
-        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-        backup = path.with_name(f"{path.name}.bak-{stamp}")
+        return _restore_defaults(path, exc)
+    if add_new_defaults(cfg):
         try:
-            os.replace(path, backup)
+            save(cfg, path)
         except OSError:
-            backup = None
-        cfg = _translated_defaults()
-        save(cfg, path)
-        where = backup.name if backup else path.name
-        message = _("Your presets could not be read ({error}). Defaults were restored; "
-                      "the old file was kept as {file}.").format(error=exc, file=where)
-        _write_restore_warning(message)
-        return cfg, message
+            pass  # still usable this time; adding is retried on the next load
+    return cfg, None
+
+
+def _restore_defaults(path: Path, exc: Exception) -> tuple[Config, str]:
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    backup = path.with_name(f"{path.name}.bak-{stamp}")
+    try:
+        os.replace(path, backup)
+    except OSError:
+        backup = None
+    cfg = _translated_defaults()
+    save(cfg, path)
+    where = backup.name if backup else path.name
+    message = _("Your presets could not be read ({error}). Defaults were restored; "
+                "the old file was kept as {file}.").format(error=exc, file=where)
+    _write_restore_warning(message)
+    return cfg, message
 
 
 def _warning_file() -> Path:

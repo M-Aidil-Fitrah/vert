@@ -18,6 +18,9 @@ All notable changes to this project are documented here.
 - Open folder and Undo buttons on notifications, even when Vert is closed.
 - Search box in the preset sidebar.
 
+### Fixed
+- Built-in presets added by newer releases now appear for people who already use Vert; presets you deleted stay deleted.
+
 ## [0.3.0] - 2026-12-06
 
 ### Added

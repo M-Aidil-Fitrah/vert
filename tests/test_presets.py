@@ -42,7 +42,9 @@ def test_load_creates_file_from_defaults(xdg):
 def test_load_reads_existing_file(xdg):
     p = presets.config_path()
     p.parent.mkdir(parents=True)
-    p.write_text(json.dumps(_raw_config(_raw_preset(id="mine"))))
+    data = _raw_config(_raw_preset(id="mine"))
+    data["settings"]["known_defaults"] = [x.id for x in presets.load_defaults().presets]
+    p.write_text(json.dumps(data))
     cfg, warn = presets.load()
     assert warn is None
     assert [x.id for x in cfg.presets] == ["mine"]
@@ -239,3 +241,44 @@ def test_same_format_rule_spares_tools():
     cfg = presets.load_defaults()
     pdf = [p.id for p in presets.matching_presets(cfg, {"pdf"}, suffixes={".pdf"})]
     assert "split-pdf" in pdf
+
+
+def _old_file(ids):
+    cfg = presets.load_defaults()
+    data = presets.to_dict(cfg)
+    data["presets"] = [p for p in data["presets"] if p["id"] in ids]
+    data["settings"].pop("known_defaults", None)
+    return data
+
+
+def test_new_defaults_reach_an_existing_file(xdg):
+    p = presets.config_path()
+    p.parent.mkdir(parents=True)
+    data = _old_file({"to-mp3", "to-png"})
+    data["presets"][0]["name"] = "Mine"
+    p.write_text(json.dumps(data))
+    cfg, warn = presets.load()
+    ids = [x.id for x in cfg.presets]
+    assert warn is None
+    assert "compress-zip" in ids and "merge-pdf" in ids
+    assert next(x for x in cfg.presets if x.id == "to-mp3").name == "Mine"
+    # saved, so the next load is stable
+    again, _w = presets.load()
+    assert [x.id for x in again.presets] == ids
+
+
+def test_deleted_default_stays_deleted(xdg):
+    cfg, _w = presets.load()
+    cfg.presets = [x for x in cfg.presets if x.id != "to-gif"]
+    presets.save(cfg)
+    reloaded, _w = presets.load()
+    assert "to-gif" not in [x.id for x in reloaded.presets]
+
+
+def test_new_defaults_join_their_group(xdg):
+    p = presets.config_path()
+    p.parent.mkdir(parents=True)
+    p.write_text(json.dumps(_old_file({"to-mp3", "to-aac", "to-png"})))
+    cfg, _w = presets.load()
+    ids = [x.id for x in cfg.presets]
+    assert ids.index("to-wav") < ids.index("to-png")  # audio defaults stay with audio
