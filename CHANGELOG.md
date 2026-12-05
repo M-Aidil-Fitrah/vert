@@ -4,6 +4,19 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-05
+
+### Added
+- Markdown to PDF, HTML and Word; plain text to PDF and Word.
+- PDF tools: merge several PDFs, compress a PDF, PDF to text.
+- Video and audio: compress for WhatsApp (under 16 MB), remove sound, even out volume.
+- WebP to JPG and WebP to PNG presets.
+- Install and Copy command buttons for missing tools.
+
+### Changed
+- The settings app opens on the General page.
+- Presets can require a minimum number of files or specific extensions.
+
 ## [0.1.0] - 2026-12-05
 
 ### Added

@@ -23,11 +23,13 @@ existing file, and never deletes an original permanently.
 
 | From | To |
 |---|---|
-| Audio | MP3, AAC (m4a), OGG, FLAC, WAV |
-| Video | MP4, WebM, MKV, GIF, smaller MP4, MP3 and other audio formats |
-| Images (JPG, PNG, WebP, HEIC, GIF, …) | JPG, PNG, WebP, ICO, half size, PDF |
+| Audio | MP3, AAC (m4a), OGG, FLAC, WAV, even out the volume |
+| Video | MP4, WebM, MKV, GIF, smaller MP4, WhatsApp-sized MP4 (under 16 MB), remove sound, audio formats |
+| Images (JPG, PNG, WebP, HEIC, GIF, …) | JPG, PNG, WebP, ICO, half size, PDF; WebP back to JPG or PNG |
 | Office documents (DOCX, ODT, PPTX, XLSX, …) | PDF |
-| PDF | PNG, one image per page |
+| PDF | PNG per page, plain text, smaller PDF, several PDFs merged into one |
+| Markdown | PDF, HTML, Word (DOCX) |
+| Plain text | PDF, Word (DOCX) |
 
 ## How it works
 
@@ -37,7 +39,7 @@ flowchart LR
     B --> C{"Format ring<br/>at the pointer"}
     C -- "Esc / click away" --> X["Closed, nothing changes"]
     C -- "pick a format" --> D["Conversion jobs<br/>run in parallel"]
-    D --> E["ffmpeg · ImageMagick<br/>LibreOffice · poppler · img2pdf"]
+    D --> E["ffmpeg · ImageMagick · LibreOffice<br/>poppler · Ghostscript · pandoc"]
     E --> F["New file next to the original<br/>name (1).ext if taken"]
     D --> G["Progress window<br/>and notification"]
     S["Vert settings app"] -- "edit presets" --> P[("~/.config/vert<br/>presets.json")]
@@ -57,8 +59,11 @@ flowchart LR
 - Optional, for more presets:
 
   ```bash
-  sudo dnf install libreoffice-writer libreoffice-calc libreoffice-impress poppler-utils python3-img2pdf
+  sudo dnf install libreoffice-writer libreoffice-calc libreoffice-impress poppler-utils python3-img2pdf ghostscript pandoc
   ```
+
+  Missing tools are listed on the **General** page of the app, each with an
+  **Install** button (through GNOME Software) and a **Copy command** button.
 
 - MP4 (H.264) output needs the full `ffmpeg` from
   [RPM Fusion](https://rpmfusion.org/Configuration); `ffmpeg-free` covers the
@@ -93,7 +98,7 @@ meson setup build && meson test -C build    # desktop file and metadata checks
 ### Manual checks before a release
 
 1. Right-click a `.jpg` in Files: **Convert with Vert** appears; on a folder or a
-   `.txt` it does not.
+   `.csv` it does not.
 2. The ring opens at the pointer with the desktop visible behind it; hover turns
    a segment green; Esc or switching windows closes it.
 3. Pick PNG: the progress window shows the file, then closes by itself.
@@ -104,6 +109,8 @@ meson setup build && meson test -C build    # desktop file and metadata checks
 6. In the app, fold and unfold a category, edit a preset name, restart the app:
    the change is still there.
 7. With the system language set to Indonesian the interface is in Indonesian.
+8. Select two PDFs: the ring offers **Merge**; with one PDF it does not.
+9. The app opens on **General**; a missing tool shows **Install** and **Copy command**.
 
 ## License
 
