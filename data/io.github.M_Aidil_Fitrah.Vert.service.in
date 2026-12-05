@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=io.github.M_Aidil_Fitrah.Vert
+Exec=@BINDIR@/vert --gapplication-service

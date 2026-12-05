@@ -172,6 +172,8 @@ def _convert_quiet(cfg, jobs) -> int:
             return True
         note = Gio.Notification.new("Vert")
         note.set_body(text.notification_body(runner.states))
+        from vert.ui.app_actions import add_buttons
+        add_buttons(note, *text.notification_targets(runner.states))
         app.send_notification("vert-done", note)
         GLib.timeout_add(500, loop.quit)
         return False
@@ -200,12 +202,12 @@ def _convert_ui(cfg, jobs) -> int:
     return app.run([])
 
 
-def _settings() -> int:
+def _settings(service: bool = False) -> int:
     import gi
     gi.require_version("Adw", "1")
     from gi.repository import Adw
 
-    from vert.ui import theme
+    from vert.ui import app_actions, theme
 
     app = Adw.Application(application_id=config.APP_ID)
 
@@ -218,7 +220,9 @@ def _settings() -> int:
         win.present()
 
     app.connect("activate", activate)
-    return app.run([])
+    app.connect("startup", lambda a: app_actions.install(a, lambda: activate(a)))
+    # Started by D-Bus for a notification button: no window unless asked for.
+    return app.run(["vert", "--gapplication-service"] if service else [])
 
 
 def _pick(files: list[str]) -> int:
@@ -254,6 +258,8 @@ def _pick(files: list[str]) -> int:
 
 
 def main(argv: list[str]) -> int:
+    if "--gapplication-service" in argv:
+        return _settings(service=True)
     args = _parser().parse_args(argv)
     if args.version:
         print(f"vert {config.VERSION}")

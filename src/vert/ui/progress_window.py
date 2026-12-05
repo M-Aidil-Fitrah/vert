@@ -175,6 +175,8 @@ class ProgressWindow(Gtk.ApplicationWindow):
             return
         note = Gio.Notification.new("Vert")
         note.set_body(text.notification_body(states))
+        from vert.ui.app_actions import add_buttons
+        add_buttons(note, *text.notification_targets(states))
         app.send_notification("vert-done", note)
 
     def _auto_close(self) -> bool:

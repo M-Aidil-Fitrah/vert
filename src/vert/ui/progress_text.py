@@ -54,6 +54,13 @@ def size_change(before, after):
     return text
 
 
+def notification_targets(states: list[JobState]):
+    """(folder of the first result, history ids of finished files) for the done note."""
+    done = [s for s in states if s.status == "done" and s.outputs]
+    folder = str(done[0].outputs[0].parent) if done else None
+    return folder, [s.history_id for s in done if s.history_id]
+
+
 def finished(states: list[JobState]) -> bool:
     return all(s.status not in ("waiting", "running") for s in states)
 

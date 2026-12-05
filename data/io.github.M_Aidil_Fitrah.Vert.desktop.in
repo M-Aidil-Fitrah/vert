@@ -9,3 +9,4 @@ Type=Application
 Categories=Utility;GTK;GNOME;
 Keywords=convert;converter;mp3;mp4;pdf;png;jpg;webp;
 StartupNotify=true
+DBusActivatable=true

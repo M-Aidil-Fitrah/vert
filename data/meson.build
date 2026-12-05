@@ -27,3 +27,11 @@ appstreamcli = find_program('appstreamcli', required: false)
 if appstreamcli.found()
   test('validate-metainfo', appstreamcli, args: ['validate', '--no-net', metainfo_file])
 endif
+
+configure_file(
+  input: app_id + '.service.in',
+  output: app_id + '.service',
+  configuration: conf,
+  install: true,
+  install_dir: datadir / 'dbus-1' / 'services',
+)
