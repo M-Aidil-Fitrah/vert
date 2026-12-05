@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vert\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 23:11+0700\n"
+"POT-Creation-Date: 2026-12-05 23:33+0700\n"
 "PO-Revision-Date: 2026-12-05 22:27+0700\n"
 "Last-Translator: Muhammad Aidil Fitrah\n"
 "Language-Team: none\n"
@@ -18,39 +18,39 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: src/vert/deps.py:86
+#: src/vert/deps.py:109
 msgid "Needs ffmpeg"
 msgstr "Butuh ffmpeg"
 
-#: src/vert/deps.py:88
+#: src/vert/deps.py:111
 msgid "Needs ffmpeg from RPM Fusion for H.264 video"
 msgstr "Butuh ffmpeg dari RPM Fusion untuk video H.264"
 
-#: src/vert/deps.py:91
+#: src/vert/deps.py:114
 msgid "Needs ImageMagick"
 msgstr "Butuh ImageMagick"
 
-#: src/vert/deps.py:95
+#: src/vert/deps.py:118
 msgid "Needs img2pdf or ImageMagick"
 msgstr "Butuh img2pdf atau ImageMagick"
 
-#: src/vert/deps.py:97 src/vert/deps.py:104
+#: src/vert/deps.py:120 src/vert/deps.py:127
 msgid "Needs LibreOffice"
 msgstr "Butuh LibreOffice"
 
-#: src/vert/deps.py:99 src/vert/deps.py:108 src/vert/deps.py:111
+#: src/vert/deps.py:122 src/vert/deps.py:131 src/vert/deps.py:134
 msgid "Needs poppler-utils"
 msgstr "Butuh poppler-utils"
 
-#: src/vert/deps.py:102
+#: src/vert/deps.py:125
 msgid "Needs pandoc"
 msgstr "Butuh pandoc"
 
-#: src/vert/deps.py:109
+#: src/vert/deps.py:132
 msgid "Needs Ghostscript"
 msgstr "Butuh Ghostscript"
 
-#: src/vert/deps.py:112
+#: src/vert/deps.py:135
 msgid "Unknown converter"
 msgstr "Konverter tidak dikenal"
 
@@ -109,12 +109,19 @@ msgstr "Tidak ada izin menulis ke {folder}"
 msgid "The converter stopped unexpectedly"
 msgstr "Konverter berhenti tiba-tiba"
 
-#: src/vert/engine/runner.py:186
+#: src/vert/engine/runner.py:101
+#, python-brace-format
+msgid ""
+"The result is {size:.0f} MB, larger than the {target:g} MB target. Try a "
+"shorter video."
+msgstr "Hasilnya {size:.0f} MB, lebih besar dari target {target:g} MB. Coba video yang lebih pendek."
+
+#: src/vert/engine/runner.py:204
 #, python-brace-format
 msgid "Converted, but the original could not be handled: {error}"
 msgstr "Berhasil dikonversi, tapi file asli tidak bisa diproses: {error}"
 
-#: src/vert/engine/runner.py:253
+#: src/vert/engine/runner.py:271
 msgid "LibreOffice did not produce the file"
 msgstr "LibreOffice tidak menghasilkan file"
 
@@ -362,7 +369,7 @@ msgstr "{n} selesai"
 msgid "{n} failed"
 msgstr "{n} gagal"
 
-#: src/vert/ui/progress_text.py:24 src/vert/ui/general_page.py:47
+#: src/vert/ui/progress_text.py:24 src/vert/ui/general_page.py:49
 msgid "Converting"
 msgstr "Mengonversi"
 
@@ -632,51 +639,48 @@ msgstr "Dipindah ke {folder}"
 msgid "Original file"
 msgstr "File asli"
 
-#: src/vert/ui/general_page.py:38 src/vert/ui/settings_window.py:38
+#: src/vert/ui/general_page.py:40 src/vert/ui/settings_window.py:38
 msgid "General"
 msgstr "Umum"
 
-#: src/vert/ui/general_page.py:42
+#: src/vert/ui/general_page.py:44
 msgid "Automatic"
 msgstr "Otomatis"
 
-#: src/vert/ui/general_page.py:48
+#: src/vert/ui/general_page.py:50
 msgid "Files at the same time"
 msgstr "File sekaligus"
 
-#: src/vert/ui/general_page.py:49
+#: src/vert/ui/general_page.py:51
 msgid "Automatic uses one per processor core."
 msgstr "Otomatis memakai satu per inti prosesor."
 
-#: src/vert/ui/general_page.py:50
+#: src/vert/ui/general_page.py:52
 msgid "Notify when finished"
 msgstr "Beri notifikasi saat selesai"
 
-#: src/vert/ui/general_page.py:63
+#: src/vert/ui/general_page.py:65
 #, python-brace-format
 msgid "Not installed ({pkgs})"
 msgstr "Belum terpasang ({pkgs})"
 
-#: src/vert/ui/general_page.py:68 src/vert/ui/general_page.py:70
+#: src/vert/ui/general_page.py:70 src/vert/ui/general_page.py:72
 msgid "H.264 video encoder"
 msgstr "Encoder video H.264"
 
-#: src/vert/ui/general_page.py:72
-msgid ""
-"MP4 needs ffmpeg from RPM Fusion. Copy the command and run it in a terminal."
-msgstr ""
-"MP4 butuh ffmpeg dari RPM Fusion. Salin perintahnya lalu jalankan di "
-"terminal."
-
 #: src/vert/ui/general_page.py:74
+msgid "MP4 needs ffmpeg from RPM Fusion (adds the RPM Fusion repository)."
+msgstr "MP4 butuh ffmpeg dari RPM Fusion (menambahkan repositori RPM Fusion)."
+
+#: src/vert/ui/general_page.py:76
 msgid "Converters"
 msgstr "Konverter"
 
-#: src/vert/ui/general_page.py:76
+#: src/vert/ui/general_page.py:78
 msgid "Check again"
 msgstr "Cek lagi"
 
-#: src/vert/ui/settings_window.py:89
+#: src/vert/ui/settings_window.py:100
 #, python-brace-format
 msgid "Could not save presets: {error}"
 msgstr "Preset tidak bisa disimpan: {error}"
@@ -706,32 +710,36 @@ msgstr "{name} (salinan)"
 msgid "New preset"
 msgstr "Preset baru"
 
-#: src/vert/ui/install_buttons.py:32 src/vert/ui/install_buttons.py:57
+#: src/vert/ui/install_buttons.py:29
 msgid "Install"
 msgstr "Install"
 
-#: src/vert/ui/install_buttons.py:35
-#, python-brace-format
-msgid "Opens GNOME Software to install {pkgs}"
-msgstr "Membuka GNOME Software untuk memasang {pkgs}"
-
-#: src/vert/ui/install_buttons.py:42
+#: src/vert/ui/install_buttons.py:37
 msgid "Copy command"
 msgstr "Salin perintah"
 
-#: src/vert/ui/install_buttons.py:49
+#: src/vert/ui/install_buttons.py:47
 msgid "Command copied. Paste it into a terminal."
 msgstr "Perintah disalin. Tempel di terminal."
 
-#: src/vert/ui/install_buttons.py:53
-msgid "Installing…"
-msgstr "Memasang…"
+#: src/vert/ui/install_buttons.py:52
+msgid ""
+"Opened in a terminal. Enter your password there; Vert checks again when you "
+"come back."
+msgstr "Dibuka di terminal. Masukkan password di sana; Vert mengecek ulang saat kamu kembali."
 
-#: src/vert/ui/install_buttons.py:59
-msgid "Installed"
-msgstr "Terpasang"
+#: src/vert/ui/install_buttons.py:56
+msgid "No terminal found. The command is copied; paste it into one."
+msgstr "Terminal tidak ditemukan. Perintah sudah disalin; tempel di terminal."
 
-#: src/vert/ui/install_buttons.py:62
-#, python-brace-format
-msgid "Not installed: {error}"
-msgstr "Tidak terpasang: {error}"
+#: src/vert/installer.py:26
+msgid "Done. You can close this window and go back to Vert."
+msgstr "Selesai. Tutup jendela ini lalu kembali ke Vert."
+
+#: src/vert/installer.py:27
+msgid "The command did not finish (exit code $status)."
+msgstr "Perintah tidak selesai (kode keluar $status)."
+
+#: src/vert/installer.py:28
+msgid "Press Enter to close"
+msgstr "Tekan Enter untuk menutup"
