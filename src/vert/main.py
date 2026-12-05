@@ -20,10 +20,63 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _fail(message: str) -> int:
+    print(f"vert: {message}", file=sys.stderr)
+    return 2
+
+
+def prepare_convert(preset_id: str, files: list[str]):
+    """Validate a convert request. Returns (cfg, jobs) or an error message."""
+    from datetime import date
+    from pathlib import Path
+
+    from vert import deps, engine, presets
+    from vert.i18n import _
+
+    cfg, _warning = presets.load()
+    preset = next((p for p in cfg.presets if p.id == preset_id), None)
+    if preset is None:
+        return _("Unknown preset: {id}").format(id=preset_id)
+    paths = [Path(f).absolute() for f in files]
+    missing = [p for p in paths if not p.is_file()]
+    if missing:
+        return _("File not found: {path}").format(path=missing[0])
+    status = deps.cached()
+    ok, reason = deps.preset_available(preset, status)
+    if not ok:
+        return reason
+    try:
+        return cfg, engine.plan_jobs(preset, paths, status, date.today())
+    except presets.PresetError as exc:
+        return str(exc)
+
+
+def _convert_headless(cfg, jobs) -> int:
+    from vert.engine.runner import Runner
+
+    runner = Runner(jobs, cfg.settings.max_jobs, lambda i, st: None)
+    runner.start()
+    failed = False
+    for job, state in zip(jobs, runner.wait()):
+        if state.status == "done":
+            for out in state.outputs:
+                print(f"done: {out}")
+        else:
+            failed = True
+            print(f"failed: {job.inputs[0]}: {state.error or state.status}", file=sys.stderr)
+    return 1 if failed else 0
+
+
 def main(argv: list[str]) -> int:
     args = _parser().parse_args(argv)
     if args.version:
         print(f"vert {config.VERSION}")
         return 0
-    print("vert: this command is not available yet", file=sys.stderr)
-    return 2
+    if args.command == "convert":
+        prepared = prepare_convert(args.preset, args.files)
+        if isinstance(prepared, str):
+            return _fail(prepared)
+        cfg, jobs = prepared
+        if args.no_ui:
+            return _convert_headless(cfg, jobs)
+    return _fail("this command is not available yet")
