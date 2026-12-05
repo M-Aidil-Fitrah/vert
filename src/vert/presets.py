@@ -86,6 +86,8 @@ def _parse_preset(d: dict) -> Preset:
     if backend not in BACKENDS:
         raise PresetError(f"preset '{pid}' has unknown backend '{backend}'")
     after_d = d.get("after") or {}
+    if not isinstance(after_d, dict):
+        raise PresetError(f"preset '{pid}' after must be an object")
     action = after_d.get("action", "keep")
     move_to = after_d.get("move_to")
     if action not in AFTER_ACTIONS:
@@ -121,6 +123,8 @@ def parse(data: dict) -> Config:
     if version != SCHEMA_VERSION:
         raise PresetError(f"unsupported configuration version {version!r}")
     s = data.get("settings") or {}
+    if not isinstance(s, dict):
+        raise PresetError("settings must be an object")
     max_jobs = s.get("max_jobs", 0)
     if not isinstance(max_jobs, int) or max_jobs < 0:
         raise PresetError("max_jobs must be a whole number of 0 or more")
@@ -177,7 +181,7 @@ def load(path: Optional[Path] = None) -> tuple[Config, Optional[str]]:
         return cfg, None
     try:
         return parse(json.loads(path.read_text(encoding="utf-8"))), None
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, TypeError, AttributeError) as exc:
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         backup = path.with_name(f"{path.name}.bak-{stamp}")
         try:
@@ -187,8 +191,32 @@ def load(path: Optional[Path] = None) -> tuple[Config, Optional[str]]:
         cfg = _translated_defaults()
         save(cfg, path)
         where = backup.name if backup else path.name
-        return cfg, _("Your presets could not be read ({error}). Defaults were restored; "
+        message = _("Your presets could not be read ({error}). Defaults were restored; "
                       "the old file was kept as {file}.").format(error=exc, file=where)
+        _write_restore_warning(message)
+        return cfg, message
+
+
+def _warning_file() -> Path:
+    return config.config_dir() / "restored-warning.txt"
+
+
+def _write_restore_warning(message: str) -> None:
+    try:
+        _warning_file().write_text(message, encoding="utf-8")
+    except OSError:
+        pass
+
+
+def pop_restore_warning() -> Optional[str]:
+    """Return and clear a repair warning left by another Vert process."""
+    path = _warning_file()
+    try:
+        message = path.read_text(encoding="utf-8")
+    except OSError:
+        return None
+    path.unlink(missing_ok=True)
+    return message or None
 
 
 def matching_presets(cfg: Config, categories: set[Category]) -> list[Preset]:

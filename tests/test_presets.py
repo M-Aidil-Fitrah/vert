@@ -130,3 +130,40 @@ def test_matching_skips_disabled_and_keeps_order():
 
 def test_matching_empty_selection_returns_nothing():
     assert presets.matching_presets(presets.load_defaults(), set()) == []
+
+
+@pytest.mark.parametrize("bad", [
+    {"after": "trash"},
+    {"options": ["x"]},
+    {"inputs": "audio"},
+])
+def test_structurally_wrong_preset_rejected(bad):
+    with pytest.raises(presets.PresetError):
+        presets.parse(_raw_config(_raw_preset(**bad)))
+
+
+def test_structurally_wrong_file_is_backed_up(xdg):
+    p = presets.config_path()
+    p.parent.mkdir(parents=True)
+    p.write_text(json.dumps(_raw_config(_raw_preset(after="trash"))))
+    cfg, warn = presets.load()
+    assert warn and cfg.presets
+
+
+def test_settings_must_be_an_object():
+    data = _raw_config(_raw_preset())
+    data["settings"] = "fast"
+    with pytest.raises(presets.PresetError):
+        presets.parse(data)
+
+
+def test_restore_warning_survives_until_settings_reads_it(xdg):
+    p = presets.config_path()
+    p.parent.mkdir(parents=True)
+    p.write_text("{nope")
+    presets.load()                       # e.g. done by the Files extension
+    again, warn = presets.load()         # file is valid now
+    assert warn is None
+    pending = presets.pop_restore_warning()
+    assert pending and "restored" in pending
+    assert presets.pop_restore_warning() is None
