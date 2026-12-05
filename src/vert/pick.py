@@ -16,7 +16,8 @@ def candidates(files: list[Path]) -> list[presets.Preset]:
     cfg, _warning = presets.load()
     status = deps.cached()
     return [p for p in presets.matching_presets(cfg, categories, len(files), suffixes)
-            if deps.preset_available(p, status)[0]]
+            if deps.preset_available(p, status)[0]
+            and deps.files_supported(p, files, status)[0]]
 
 
 def hub_label(files: list[Path]) -> str:

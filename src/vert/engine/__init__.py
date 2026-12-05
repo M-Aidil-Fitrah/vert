@@ -46,7 +46,7 @@ def plan_jobs(preset: Preset, files: list[Path], st: DepStatus, today: date,
         final = _final_path(preset, files[0], today, reserved)
         tmp = temp_path(final)
         return [Job(preset, files, final, archive.build_zip(files, tmp), tmp, "tool",
-                    cwd=files[0].parent)]
+                    cwd=archive.zip_root(files))]
     if preset.backend == "pdfmerge" and files:
         final = _final_path(preset, files[0], today, reserved)
         tmp = temp_path(final)
@@ -73,8 +73,8 @@ def plan_jobs(preset: Preset, files: list[Path], st: DepStatus, today: date,
                 jobs.append(Job(preset, [src], final, document.build_pandoc(preset, src, tmp),
                                 tmp, "pandoc"))
         elif preset.backend == "archive":
-            jobs.append(Job(preset, [src], final, archive.build_extract(src, tmp), tmp,
-                            "extract"))
+            argv = archive.build_extract(src, tmp, rar_with_7z=st.rar_7z)
+            jobs.append(Job(preset, [src], final, argv, tmp, "extract"))
         elif preset.backend == "pdftool":
             action = preset.options.get("action", "text" if preset.output == "txt" else "compress")
             if action == "split":
@@ -82,6 +82,8 @@ def plan_jobs(preset: Preset, files: list[Path], st: DepStatus, today: date,
             elif action == "protect":
                 if not secret:
                     raise ValueError("a password is needed to protect a PDF")
+                if "\n" in str(src) or "\r" in str(src):
+                    raise ValueError("file names with line breaks cannot be protected")
                 argfile = str(config.cache_dir() / "private" / f"qpdf-{uuid.uuid4().hex}.args")
                 jobs.append(Job(preset, [src], final, ["qpdf", f"@{argfile}"], tmp, "tool",
                                 secret_files={argfile: pdftools.protect_arguments(

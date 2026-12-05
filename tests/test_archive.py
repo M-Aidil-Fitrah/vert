@@ -111,6 +111,5 @@ def test_extract_many_top_items_get_a_folder(tmp_path):
 
 
 def test_tar_path_escape_is_refused(tmp_path):
-    assert "--no-absolute-names" not in archive.build_extract(Path("/x.tar"), Path("/t"))[:0]
     argv = archive.build_extract(Path("/x.tar"), Path("/t"))
     assert "-C" in argv and argv[argv.index("-C") + 1] == "/t"

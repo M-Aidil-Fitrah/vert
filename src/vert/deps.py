@@ -12,7 +12,7 @@ from vert.i18n import _
 from vert.presets import Preset
 
 BINARIES = ("ffmpeg", "ffprobe", "magick", "soffice", "pdftoppm", "pdftotext", "pdfunite",
-            "gs", "pandoc", "zip", "7z", "tar", "qpdf", "pdfseparate")
+            "gs", "pandoc", "zip", "7z", "tar", "qpdf", "pdfseparate", "unar")
 
 INSTALL_HINT = {
     "ffmpeg": "ffmpeg-free",
@@ -29,6 +29,7 @@ INSTALL_HINT = {
     "tar": "tar",
     "qpdf": "qpdf",
     "pdfseparate": "poppler-utils",
+    "unar": "unar",
 }
 
 
@@ -38,6 +39,7 @@ class DepStatus:
     h264_encoder: Optional[str]
     img2pdf: bool
     image_formats: Optional[list] = None  # ImageMagick formats; None = not checked
+    rar_7z: bool = True                    # 7z can read RAR (Fedora's 7zip cannot)
 
 
 def _encoder_list() -> str:
@@ -53,20 +55,50 @@ def _has_img2pdf() -> bool:
     return shutil.which("img2pdf") is not None
 
 
+def _encoder_works(encoder: str) -> bool:
+    """Listed is not enough: Fedora can ship a stub openh264 that fails to encode."""
+    try:
+        out = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin",
+                              "-f", "lavfi", "-i", "color=s=64x64:d=0.1", "-frames:v", "1",
+                              "-c:v", encoder, "-f", "null", "-"], capture_output=True,
+                             timeout=20)
+        return out.returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def _probe_h264() -> Optional[str]:
     encoders = _encoder_list().split()
     for candidate in ("libx264", "libopenh264"):
-        if candidate in encoders:
+        if candidate in encoders and _encoder_works(candidate):
             return candidate
     return None
+
+
+def _rar_with_7z() -> bool:
+    try:
+        out = subprocess.run(["7z", "i"], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return any(line.split()[-1:] and " Rar" in line for line in out.splitlines())
+
+
+def files_supported(preset: Preset, files: list, st: DepStatus) -> tuple[bool, Optional[str]]:
+    """Checks that depend on the exact files, beyond preset_available."""
+    if preset.backend == "archive" and preset.output == "extract":
+        if any(str(f).lower().endswith(".rar") for f in files):
+            if not st.rar_7z and not st.binaries.get("unar"):
+                return False, _("RAR needs unar")
+    return True, None
 
 
 def check() -> DepStatus:
     binaries = {name: shutil.which(name) is not None for name in BINARIES}
     h264 = _probe_h264() if binaries["ffmpeg"] else None
     formats = _image_formats() if binaries.get("magick") else None
+    rar = _rar_with_7z() if binaries.get("7z") else False
     return DepStatus(binaries=binaries, h264_encoder=h264, img2pdf=_has_img2pdf(),
-                     image_formats=formats)
+                     image_formats=formats, rar_7z=rar)
 
 
 def _cache_file():
@@ -108,8 +140,9 @@ def cached(max_age_s: int = 86400) -> DepStatus:
         except OSError:
             pass
     formats = _image_formats() if binaries.get("magick") else None
+    rar = _rar_with_7z() if binaries.get("7z") else False
     return DepStatus(binaries=binaries, h264_encoder=h264, img2pdf=_has_img2pdf(),
-                     image_formats=formats)
+                     image_formats=formats, rar_7z=rar)
 
 
 def preset_available(preset: Preset, st: DepStatus) -> tuple[bool, Optional[str]]:
