@@ -15,7 +15,8 @@ def build_office(src: Path, tmpdir: Path, fmt: str = "pdf") -> list[str]:
 
 def build_pandoc(preset: Preset, src: Path, out: Path) -> list[str]:
     """Markdown to HTML (standalone page) or DOCX."""
-    args = ["pandoc", str(src), "--from", "markdown"]
+    # Images are looked up next to the Markdown file, not in Nautilus's folder.
+    args = ["pandoc", str(src), "--from", "markdown", f"--resource-path={src.parent}"]
     if out.suffix.lower() == ".html":
         args += ["--standalone", "--metadata", f"pagetitle={src.stem}"]
     return args + ["-o", str(out)]
@@ -25,6 +26,8 @@ def build_markdown_pdf(preset: Preset, src: Path, tmpdir: Path) -> tuple[list[st
     """Two steps: pandoc writes HTML into tmpdir, LibreOffice prints it to PDF."""
     html = tmpdir / f"{src.stem}.html"
     first = build_pandoc(preset, src, html)
+    # The HTML sits in a temp folder, so pictures must travel inside it.
+    first[-2:-2] = ["--embed-resources"]
     second = build_office(html, tmpdir, "pdf:writer_web_pdf_Export")
     return first, [second]
 

@@ -21,15 +21,16 @@ def whatsapp_video_bitrate(duration_s: float, target_mb: float) -> int:
     return max(int(total_kbps - AUDIO_KBPS), 200)
 
 
-def _same_args(preset: Preset, src: Path) -> list[str]:
+def _same_args(preset: Preset, src: Path, sample_rate: Optional[int] = None) -> list[str]:
     ext = src.suffix.lstrip(".").lower()
     codec = AUDIO_CODECS.get(ext, "aac")
-    is_video = ext in VIDEO_CONTAINERS
     if preset.options.get("remove_audio"):
         return ["-an", "-c:v", "copy"]
     if preset.options.get("loudnorm"):
-        video = ["-c:v", "copy"] if is_video else ["-vn"]
-        return video + ["-af", LOUDNORM, "-c:a", codec]
+        # Copy any picture stream untouched (video, or an album cover) and keep the
+        # source sample rate: loudnorm otherwise resamples to 192 kHz.
+        rate = ["-ar", str(sample_rate or 48000)]
+        return ["-c:v", "copy", "-af", LOUDNORM, "-c:a", codec] + rate
     raise ValueError("this preset needs remove_audio or loudnorm")
 
 
@@ -38,10 +39,11 @@ def _opt(preset: Preset, key: str, default):
 
 
 def _codec_args(preset: Preset, h264: Optional[str], src: Optional[Path] = None,
-                duration_s: Optional[float] = None) -> list[str]:
+                duration_s: Optional[float] = None, sample_rate: Optional[int] = None
+                ) -> list[str]:
     out = preset.output
     if out == "same":
-        return _same_args(preset, src)
+        return _same_args(preset, src, sample_rate)
     if out == "mp4" and "target_mb" in preset.options:
         encoder = h264 or "libx264"
         scale = ["-vf", "scale=-2:'min(720,ih)'"]
@@ -86,10 +88,20 @@ def _codec_args(preset: Preset, h264: Optional[str], src: Optional[Path] = None,
 
 
 def build(preset: Preset, src: Path, tmp: Path, h264: Optional[str],
-          duration_s: Optional[float] = None) -> list[str]:
+          duration_s: Optional[float] = None, sample_rate: Optional[int] = None) -> list[str]:
     return (["ffmpeg", "-hide_banner", "-nostdin", "-y", "-i", str(src)]
-            + _codec_args(preset, h264, src, duration_s)
+            + _codec_args(preset, h264, src, duration_s, sample_rate)
             + ["-progress", "pipe:1", "-nostats", str(tmp)])
+
+
+def probe_sample_rate(src: Path) -> Optional[int]:
+    try:
+        out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a:0",
+                              "-show_entries", "stream=sample_rate", "-of", "csv=p=0",
+                              str(src)], capture_output=True, text=True, timeout=15)
+        return int(out.stdout.strip())
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
 
 
 def probe_duration(src: Path) -> Optional[float]:

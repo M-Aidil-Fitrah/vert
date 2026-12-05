@@ -4,7 +4,7 @@ from pathlib import Path
 
 def build_compress(src: Path, tmp: Path) -> list[str]:
     return ["gs", "-sDEVICE=pdfwrite", "-dCompatibilityLevel=1.5", "-dPDFSETTINGS=/ebook",
-            "-dNOPAUSE", "-dBATCH", "-dQUIET", "-dSAFER", f"-sOutputFile={tmp}", str(src)]
+            "-dNOPAUSE", "-dBATCH", "-dQUIET", "-dSAFER", "-sOutputFile=" + str(tmp).replace("%", "%%"), str(src)]
 
 
 def build_text(src: Path, tmp: Path) -> list[str]:

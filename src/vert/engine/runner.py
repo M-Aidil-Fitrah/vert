@@ -85,6 +85,23 @@ def _move_no_clobber(src: Path, target: Path) -> Path:
         return target
 
 
+def _office_ext(job: Job) -> str:
+    """Extension LibreOffice gives its output (independent of the user's template)."""
+    output = job.preset.output
+    return job.inputs[0].suffix.lstrip(".") if output == "same" else output
+
+
+def _size_note(job: Job, outputs: list[Path]) -> Optional[str]:
+    target = job.preset.options.get("target_mb")
+    if not target or not outputs:
+        return None
+    size_mb = outputs[0].stat().st_size / (1024 * 1024)
+    if size_mb <= float(target):
+        return None
+    return _("The result is {size:.0f} MB, larger than the {target:g} MB target. "
+             "Try a shorter video.").format(size=size_mb, target=float(target))
+
+
 class _Cancelled(Exception):
     pass
 
@@ -180,6 +197,7 @@ class Runner:
             state.outputs = self._finalize(job)
             state.progress = 1.0
             state.status = "done"
+            state.error = _size_note(job, state.outputs)
             try:
                 actions.apply(job.preset.after, job.inputs)
             except OSError as exc:
@@ -248,7 +266,7 @@ class Runner:
             return outputs
         produced = job.tmp
         if job.kind == "document":
-            produced = job.tmp / f"{job.inputs[0].stem}{job.final.suffix}"
+            produced = job.tmp / f"{job.inputs[0].stem}.{_office_ext(job)}"
             if not produced.exists():
                 raise RuntimeError(_("LibreOffice did not produce the file"))
         target = _move_no_clobber(produced, job.final)

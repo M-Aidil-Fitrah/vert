@@ -41,7 +41,8 @@ def plan_jobs(preset: Preset, files: list[Path], st: DepStatus, today: date) -> 
         tmp = temp_path(final)
         if preset.backend == "ffmpeg":
             duration = ffmpeg.probe_duration(src)
-            argv = ffmpeg.build(preset, src, tmp, st.h264_encoder, duration)
+            rate = ffmpeg.probe_sample_rate(src) if preset.options.get("loudnorm") else None
+            argv = ffmpeg.build(preset, src, tmp, st.h264_encoder, duration, rate)
             jobs.append(Job(preset, [src], final, argv, tmp, "ffmpeg", duration))
         elif preset.backend == "pandoc":
             if preset.output == "pdf":
