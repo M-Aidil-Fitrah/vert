@@ -86,6 +86,27 @@ def _convert_ui(cfg, jobs) -> int:
     return app.run([])
 
 
+def _settings() -> int:
+    import gi
+    gi.require_version("Adw", "1")
+    from gi.repository import Adw
+
+    from vert.ui import theme
+
+    app = Adw.Application(application_id=config.APP_ID)
+
+    def activate(application):
+        win = application.get_active_window()
+        if win is None:
+            from vert.ui.settings_window import SettingsWindow
+            theme.apply()
+            win = SettingsWindow(application)
+        win.present()
+
+    app.connect("activate", activate)
+    return app.run([])
+
+
 def _pick(files: list[str]) -> int:
     from pathlib import Path
 
@@ -133,4 +154,4 @@ def main(argv: list[str]) -> int:
         return _convert_ui(cfg, jobs)
     if args.command == "pick":
         return _pick(args.files)
-    return _fail("this command is not available yet")
+    return _settings()

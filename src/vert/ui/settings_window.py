@@ -1,0 +1,119 @@
+"""The Settings app window."""
+from typing import Optional
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gtk  # noqa: E402
+
+from vert import deps, presets  # noqa: E402
+from vert import preset_ops as ops  # noqa: E402
+from vert.i18n import _  # noqa: E402
+from vert.presets import Preset, Settings  # noqa: E402
+from vert.ui import theme  # noqa: E402
+from vert.ui.general_page import GeneralPage  # noqa: E402
+from vert.ui.preset_editor import CROSSFADE_MS, PresetEditor  # noqa: E402
+from vert.ui.sidebar import PresetSidebar  # noqa: E402
+
+
+class SettingsWindow(Gtk.ApplicationWindow):
+    def __init__(self, app: Gtk.Application):
+        super().__init__(application=app, title="Vert", default_width=740, default_height=470)
+        self.add_css_class("vert-window")
+        self.cfg, warning = presets.load()
+        self.status = deps.cached()
+
+        header = Gtk.HeaderBar()
+        header.set_title_widget(Gtk.Box())
+        header.pack_start(theme.wordmark(12))
+        self.general_btn = Gtk.ToggleButton()
+        inner = Gtk.Box(spacing=6)
+        inner.append(Gtk.Image.new_from_icon_name("emblem-system-symbolic"))
+        inner.append(Gtk.Label(label=_("General")))
+        self.general_btn.set_child(inner)
+        self.general_btn.add_css_class("flat")
+        self.general_btn.connect("toggled", self._toggle_general)
+        header.pack_end(self.general_btn)
+        self.set_titlebar(header)
+
+        self.sidebar = PresetSidebar(self._select, self._menu_action, self._add)
+        self.editor = PresetEditor(self._changed)
+        self.general = GeneralPage(self.cfg.settings, self._settings_changed)
+        self.main = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE,
+                              transition_duration=CROSSFADE_MS, hexpand=True,
+                              vexpand=True)
+        self.main.add_named(self.editor, "editor")
+        self.main.add_named(self.general, "general")
+
+        right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True)
+        self.banner = Adw.Banner(title=warning or "", revealed=bool(warning))
+        right.append(self.banner)
+        right.append(self.main)
+
+        body = Gtk.Box()
+        body.append(self.sidebar)
+        body.append(right)
+        self.set_child(body)
+
+        first = self.cfg.presets[0] if self.cfg.presets else None
+        self.sidebar.show(self.cfg, first.id if first else None)
+        if first:
+            self._select(first)
+
+    # -- persistence --------------------------------------------------------
+    def _save(self) -> bool:
+        try:
+            presets.save(self.cfg)
+        except OSError as exc:
+            self.banner.set_title(_("Could not save presets: {error}").format(error=exc))
+            self.banner.set_revealed(True)
+            return False
+        return True
+
+    # -- callbacks ----------------------------------------------------------
+    def _select(self, preset: Preset) -> None:
+        self.general_btn.set_active(False)
+        current = next((p for p in self.cfg.presets if p.id == preset.id), preset)
+        self.sidebar.show(self.cfg, current.id)
+        self.editor.show(current, deps.preset_available(current, self.status)[1])
+
+    def _changed(self, preset: Preset) -> bool:
+        before = next(p for p in self.cfg.presets if p.id == preset.id)
+        ops.replace(self.cfg, preset)
+        if not self._save():
+            return False
+        if (before.name, before.enabled, before.inputs) != (preset.name, preset.enabled,
+                                                             preset.inputs):
+            self.sidebar.show(self.cfg, preset.id)
+        return True
+
+    def _settings_changed(self, _settings: Settings) -> None:
+        self._save()
+
+    def _menu_action(self, name: str, pid: str) -> None:
+        target: Optional[str] = pid
+        if name == "duplicate":
+            target = ops.duplicate(self.cfg, pid).id
+        elif name == "delete":
+            index = next(i for i, p in enumerate(self.cfg.presets) if p.id == pid)
+            ops.delete(self.cfg, pid)
+            remaining = self.cfg.presets
+            target = remaining[min(index, len(remaining) - 1)].id if remaining else None
+        elif name == "reset":
+            ops.reset(self.cfg, pid)
+        elif name in ("up", "down"):
+            ops.move(self.cfg, pid, -1 if name == "up" else 1)
+        self._save()
+        if target:
+            self._select(next(p for p in self.cfg.presets if p.id == target))
+        else:
+            self.sidebar.show(self.cfg, None)
+
+    def _add(self, group: str) -> None:
+        new = ops.new_preset(self.cfg, group)
+        self._save()
+        self._select(new)
+
+    def _toggle_general(self, btn) -> None:
+        self.main.set_visible_child_name("general" if btn.get_active() else "editor")

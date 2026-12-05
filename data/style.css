@@ -74,6 +74,25 @@ window.vert-window headerbar {
 .vert-count,
 .vert-ext { color: @vert_faint; font-size: 0.88em; }
 
+window.vert-window button.vert-cat,
+window.vert-window button.vert-item {
+  background-color: transparent;
+  box-shadow: none;
+  color: @vert_dim;
+}
+window.vert-window button.vert-cat:hover,
+window.vert-window button.vert-item:hover {
+  background-color: rgba(46, 154, 112, 0.10);
+  color: @vert_text;
+}
+window.vert-window button.vert-cat.expanded { color: @vert_text; }
+window.vert-window button.vert-item.selected {
+  background-color: rgba(46, 154, 112, 0.20);
+  box-shadow: inset 0 0 0 1px rgba(76, 199, 149, 0.30);
+  color: @vert_text;
+}
+window.vert-window button.vert-item.disabled { color: @vert_faint; }
+
 /* ---- glass panels ---- */
 .vert-glass {
   background-color: rgba(255, 255, 255, 0.035);
@@ -133,16 +152,22 @@ window.vert-window button.vert-primary:hover {
   color: #ffffff;
 }
 
-.vert-chip {
+window.vert-window button.vert-chip {
   min-height: 24px;
   padding: 0 10px;
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   background-color: transparent;
+  box-shadow: none;
   color: @vert_dim;
 }
-.vert-chip:hover { border-color: rgba(76, 199, 149, 0.35); color: @vert_text; }
-.vert-chip.on {
+window.vert-window button.vert-chip:hover {
+  border-color: rgba(76, 199, 149, 0.35);
+  background-color: transparent;
+  color: @vert_text;
+}
+window.vert-window button.vert-chip:checked,
+window.vert-window button.vert-chip.on {
   border-color: rgba(76, 199, 149, 0.45);
   background-color: rgba(46, 154, 112, 0.16);
   color: @vert_text;
@@ -203,6 +228,24 @@ window.vert-window switch:checked { background-color: @vert_emerald; }
 .vert-done { color: @vert_emerald_text; }
 .vert-danger { color: @vert_danger; }
 .vert-log { font-family: monospace; font-size: 0.9em; color: @vert_dim; }
+
+/* ---- window controls and focus ---- */
+window.vert-window windowcontrols button {
+  min-height: 22px;
+  min-width: 22px;
+  padding: 0;
+  margin: 8px 2px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.07);
+  box-shadow: none;
+  color: @vert_dim;
+}
+window.vert-window windowcontrols button:hover {
+  background-color: rgba(46, 154, 112, 0.18);
+  color: @vert_emerald_text;
+}
+window.vert-window windowcontrols button image { padding: 0; -gtk-icon-size: 12px; }
+window.vert-window *:focus-visible { outline-color: rgba(76, 199, 149, 0.7); }
 
 /* ---- scrollbars ---- */
 window.vert-window scrollbar slider {
