@@ -5,3 +5,4 @@ __pycache__/
 src/vert/buildconfig.py
 *.mo
 docs/
+*~
