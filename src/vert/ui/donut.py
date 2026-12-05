@@ -38,7 +38,7 @@ def palette(dark: bool) -> dict:
                 "faint": _rgb("#6f6c66"), "line": (1, 1, 1), "on_emerald": (0.85, 0.95, 0.90),
                 "on_emerald_title": _rgb("#ebe8e1")}
     return {"ink": _rgb("#f7f6f3"), "hub": _rgb("#eceae5"), "text": _rgb("#1f1e1d"),
-            "faint": _rgb("#8c8880"), "line": (0, 0, 0), "on_emerald": (0.93, 0.98, 0.95),
+            "faint": _rgb("#76726b"), "line": (0, 0, 0), "on_emerald": (0.93, 0.98, 0.95),
             "on_emerald_title": (1, 1, 1)}
 
 

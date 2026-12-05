@@ -66,5 +66,7 @@ def wordmark(height: int = 12) -> Gtk.Widget:
                            valign=Gtk.Align.CENTER)
     area.set_draw_func(draw)
     area.update_property([Gtk.AccessibleProperty.LABEL], ["Vert"])
-    Adw.StyleManager.get_default().connect("notify::dark", lambda *_a: area.queue_draw())
+    manager = Adw.StyleManager.get_default()
+    handler = manager.connect("notify::dark", lambda *_a: area.queue_draw())
+    area.connect("destroy", lambda *_a: manager.disconnect(handler))
     return area
