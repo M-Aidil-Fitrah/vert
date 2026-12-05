@@ -43,3 +43,8 @@ def test_unicode_and_dash_names(tmp_path):
 
 def test_temp_path_is_hidden_and_keeps_suffix(tmp_path):
     assert temp_path(tmp_path / "a b.mp3") == tmp_path / ".a b.vert-tmp.mp3"
+
+
+def test_unique_path_skips_reserved(tmp_path):
+    reserved = {tmp_path / "a.png"}
+    assert unique_path(tmp_path, "a.png", reserved) == tmp_path / "a (1).png"

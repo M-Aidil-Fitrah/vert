@@ -2,6 +2,7 @@
 import string
 from datetime import date
 from pathlib import Path
+from typing import Optional
 
 from vert.i18n import _
 from vert.presets import PresetError
@@ -19,11 +20,12 @@ def render_name(template: str, src: Path, ext: str, preset_id: str, today: date)
     return name
 
 
-def unique_path(directory: Path, filename: str) -> Path:
+def unique_path(directory: Path, filename: str, reserved: Optional[set] = None) -> Path:
+    reserved = reserved or set()
     candidate = directory / filename
     stem, suffix = Path(filename).stem, Path(filename).suffix
     n = 1
-    while candidate.exists() or candidate.is_symlink():
+    while candidate.exists() or candidate.is_symlink() or candidate in reserved:
         candidate = directory / f"{stem} ({n}){suffix}"
         n += 1
     return candidate
