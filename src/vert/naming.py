@@ -1,5 +1,6 @@
 """Output file names: templates, collisions and temporary files."""
 import string
+import uuid
 from datetime import date
 from pathlib import Path
 from typing import Optional
@@ -32,4 +33,9 @@ def unique_path(directory: Path, filename: str, reserved: Optional[set] = None) 
 
 
 def temp_path(final: Path) -> Path:
-    return final.parent / f".{final.stem}.vert-tmp{final.suffix}"
+    """Hidden temporary name next to the final file.
+
+    It never contains the user's file name: ImageMagick reads sequences such
+    as "%d" in output names, and two runs on one file must not collide.
+    """
+    return final.parent / f".vert-tmp-{uuid.uuid4().hex[:12]}{final.suffix}"

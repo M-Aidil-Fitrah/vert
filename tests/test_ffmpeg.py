@@ -62,7 +62,7 @@ def test_plan_jobs_uses_absolute_paths(tmp_path, monkeypatch):
     [job] = engine.plan_jobs(preset_by_id("to-mp3"), [Path("-intro.wav")], _status(), TODAY)
     assert job.inputs == [tmp_path / "-intro.wav"]
     assert job.final == tmp_path / "-intro.mp3"
-    assert job.tmp == tmp_path / ".-intro.vert-tmp.mp3"
+    assert job.tmp.parent == tmp_path and job.tmp.name.startswith(".vert-tmp-")
     assert str(tmp_path / "-intro.wav") in job.argv
     assert job.kind == "ffmpeg" and job.duration_s == 1.0
 

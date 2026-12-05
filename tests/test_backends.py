@@ -87,7 +87,7 @@ def test_plan_document_uses_temp_dir(tmp_path):
     [job] = engine.plan_jobs(preset_by_id("office-to-pdf"), [tmp_path / "s.odt"], _status(),
                              TODAY)
     assert job.kind == "document" and job.final == tmp_path / "s.pdf"
-    assert job.tmp.parent == tmp_path and job.tmp.name.startswith(".s.vert-tmp")
+    assert job.tmp.parent == tmp_path and job.tmp.name.startswith(".vert-tmp-")
 
 
 @needs_magick
