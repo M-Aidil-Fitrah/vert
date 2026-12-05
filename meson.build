@@ -7,6 +7,7 @@ project('vert',
 app_id = 'io.github.M_Aidil_Fitrah.Vert'
 
 python = import('python').find_installation('python3')
+i18n = import('i18n')
 
 prefix = get_option('prefix')
 datadir = prefix / get_option('datadir')
@@ -24,3 +25,4 @@ conf.set('PYTHON', python.full_path())
 
 subdir('data')
 subdir('src')
+subdir('po')

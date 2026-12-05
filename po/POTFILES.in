@@ -1,0 +1,8 @@
+src/vert/deps.py
+src/vert/main.py
+src/vert/naming.py
+src/vert/pick.py
+src/vert/presets.py
+src/vert/engine/runner.py
+src/vert/ui/donut.py
+src/vert/i18n_defaults.py

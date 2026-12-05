@@ -156,6 +156,15 @@ def save(cfg: Config, path: Optional[Path] = None) -> None:
         raise
 
 
+def _translated_defaults() -> Config:
+    """Defaults with names in the user's language, used when a file is created."""
+    cfg = load_defaults()
+    for p in cfg.presets:
+        p.name = _(p.name)
+        p.hint = _(p.hint) if p.hint else p.hint
+    return cfg
+
+
 def load(path: Optional[Path] = None) -> tuple[Config, Optional[str]]:
     """Load the user's presets, creating or repairing the file as needed.
 
@@ -163,7 +172,7 @@ def load(path: Optional[Path] = None) -> tuple[Config, Optional[str]]:
     """
     path = path or config_path()
     if not path.exists():
-        cfg = load_defaults()
+        cfg = _translated_defaults()
         save(cfg, path)
         return cfg, None
     try:
@@ -175,7 +184,7 @@ def load(path: Optional[Path] = None) -> tuple[Config, Optional[str]]:
             os.replace(path, backup)
         except OSError:
             backup = None
-        cfg = load_defaults()
+        cfg = _translated_defaults()
         save(cfg, path)
         where = backup.name if backup else path.name
         return cfg, _("Your presets could not be read ({error}). Defaults were restored; "
