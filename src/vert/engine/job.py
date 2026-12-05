@@ -22,3 +22,6 @@ class Job:
     duration_s: Optional[float] = None
     then: list[list[str]] = field(default_factory=list)  # further steps, run in order
     cwd: Optional[Path] = None                            # working folder for the tools
+    # Private files (path -> text) written with mode 0600 before the run and
+    # removed afterwards, e.g. a password the tools read from a file.
+    secret_files: dict[str, str] = field(default_factory=dict)

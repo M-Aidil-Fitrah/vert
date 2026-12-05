@@ -13,7 +13,9 @@ def build(preset: Preset, src: Path, tmp: Path) -> list[str]:
     if src.suffix.lower() in MULTI_FRAME and not same_format:
         source += "[0]"
     opts = preset.options
-    args = ["magick", source, "-auto-orient"]
+    # Vector input (SVG) is rendered at this resolution; it must precede the input.
+    density = ["-density", str(opts["density"])] if opts.get("density") else []
+    args = ["magick", *density, source, "-auto-orient"]
     if opts.get("strip_metadata"):
         args.append("-strip")
     if opts.get("rotate"):

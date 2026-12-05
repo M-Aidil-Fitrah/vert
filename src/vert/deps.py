@@ -37,6 +37,7 @@ class DepStatus:
     binaries: dict[str, bool]
     h264_encoder: Optional[str]
     img2pdf: bool
+    image_formats: Optional[list] = None  # ImageMagick formats; None = not checked
 
 
 def _encoder_list() -> str:
@@ -63,7 +64,9 @@ def _probe_h264() -> Optional[str]:
 def check() -> DepStatus:
     binaries = {name: shutil.which(name) is not None for name in BINARIES}
     h264 = _probe_h264() if binaries["ffmpeg"] else None
-    return DepStatus(binaries=binaries, h264_encoder=h264, img2pdf=_has_img2pdf())
+    formats = _image_formats() if binaries.get("magick") else None
+    return DepStatus(binaries=binaries, h264_encoder=h264, img2pdf=_has_img2pdf(),
+                     image_formats=formats)
 
 
 def _cache_file():
@@ -104,7 +107,9 @@ def cached(max_age_s: int = 86400) -> DepStatus:
                                         "h264_encoder": h264}))
         except OSError:
             pass
-    return DepStatus(binaries=binaries, h264_encoder=h264, img2pdf=_has_img2pdf())
+    formats = _image_formats() if binaries.get("magick") else None
+    return DepStatus(binaries=binaries, h264_encoder=h264, img2pdf=_has_img2pdf(),
+                     image_formats=formats)
 
 
 def preset_available(preset: Preset, st: DepStatus) -> tuple[bool, Optional[str]]:
@@ -116,7 +121,12 @@ def preset_available(preset: Preset, st: DepStatus) -> tuple[bool, Optional[str]
             return False, _("Needs ffmpeg from RPM Fusion for H.264 video")
         return True, None
     if preset.backend == "image":
-        return (True, None) if b.get("magick") else (False, _("Needs ImageMagick"))
+        if not b.get("magick"):
+            return False, _("Needs ImageMagick")
+        fmt = image_format_needed(preset)
+        if fmt and st.image_formats is not None and fmt not in st.image_formats:
+            return False, _("Needs ImageMagick with {fmt} support").format(fmt=fmt)
+        return True, None
     if preset.backend == "img2pdf":
         if st.img2pdf or b.get("magick"):
             return True, None
@@ -132,9 +142,10 @@ def preset_available(preset: Preset, st: DepStatus) -> tuple[bool, Optional[str]
             return False, _("Needs LibreOffice")
         return True, None
     if preset.backend == "pdftool":
-        if preset.output == "txt":
-            return (True, None) if b.get("pdftotext") else (False, _("Needs poppler-utils"))
-        return (True, None) if b.get("gs") else (False, _("Needs Ghostscript"))
+        missing = [x for x in needed_binaries(preset) if not b.get(x)]
+        if missing:
+            return False, _("Needs {tools}").format(tools=", ".join(packages_for(missing)))
+        return True, None
     if preset.backend == "pdfmerge":
         return (True, None) if b.get("pdfunite") else (False, _("Needs poppler-utils"))
     if preset.backend == "archive":
@@ -165,7 +176,9 @@ def needed_binaries(preset: Preset) -> list[str]:
     if backend == "pandoc":
         return ["pandoc", "soffice"] if out == "pdf" else ["pandoc"]
     if backend == "pdftool":
-        return ["pdftotext"] if out == "txt" else ["gs"]
+        action = preset.options.get("action", "text" if out == "txt" else "compress")
+        return {"text": ["pdftotext"], "compress": ["gs"], "split": ["pdfseparate"],
+                "rotate": ["qpdf"], "protect": ["qpdf"]}[action]
     if backend == "pdfmerge":
         return ["pdfunite"]
     if backend == "archive":
@@ -182,10 +195,41 @@ def packages_for(binaries: list[str]) -> list[str]:
     return out
 
 
+def image_format_needed(preset: Preset) -> Optional[str]:
+    """ImageMagick coder a preset depends on beyond the basics."""
+    exts = set(preset.extensions)
+    if preset.output == "avif":
+        return "AVIF"
+    if exts & {".heic", ".heif"}:
+        return "HEIC"
+    if ".svg" in exts:
+        return "SVG"
+    return None
+
+
+def _image_formats() -> Optional[list]:
+    try:
+        out = subprocess.run(["magick", "-list", "format"], capture_output=True, text=True,
+                             timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    names = []
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) >= 3 and parts[0].rstrip("*").isupper() and "r" in parts[2]:
+            names.append(parts[0].rstrip("*"))
+    return names
+
+
 def missing_packages(preset: Preset, st: DepStatus) -> list[str]:
     if preset.backend == "img2pdf" and (st.img2pdf or st.binaries.get("magick")):
         return []
-    return packages_for([b for b in needed_binaries(preset) if not st.binaries.get(b)])
+    packages = packages_for([b for b in needed_binaries(preset) if not st.binaries.get(b)])
+    fmt = image_format_needed(preset) if preset.backend == "image" else None
+    if (fmt in ("AVIF", "HEIC") and st.image_formats is not None
+            and fmt not in st.image_formats and st.binaries.get("magick")):
+        packages.append("ImageMagick-heic")
+    return packages
 
 
 def needs_rpmfusion(preset: Preset, st: DepStatus) -> bool:

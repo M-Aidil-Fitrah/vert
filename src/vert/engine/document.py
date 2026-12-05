@@ -7,10 +7,13 @@ from vert.presets import Preset
 IMG2PDF_SUFFIXES = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".jp2"}
 
 
-def build_office(src: Path, tmpdir: Path, fmt: str = "pdf") -> list[str]:
+def build_office(src: Path, tmpdir: Path, fmt: str = "pdf",
+                 import_filter: str = "") -> list[str]:
     profile = config.cache_dir() / "lo-profile"
-    return ["soffice", f"-env:UserInstallation=file://{profile}", "--headless",
-            "--convert-to", fmt, "--outdir", str(tmpdir), str(src)]
+    args = ["soffice", f"-env:UserInstallation=file://{profile}", "--headless"]
+    if import_filter:
+        args.append(f"--infilter={import_filter}")
+    return args + ["--convert-to", fmt, "--outdir", str(tmpdir), str(src)]
 
 
 def build_pandoc(preset: Preset, src: Path, out: Path) -> list[str]:

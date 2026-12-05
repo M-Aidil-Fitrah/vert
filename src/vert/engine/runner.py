@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Literal, Optional
 
+from vert import history
 from vert.engine import actions
 from vert.engine.ffmpeg import VIDEO_OUTPUTS
 from vert.engine.job import DIR_KINDS, Job
@@ -100,6 +101,13 @@ def _size_note(job: Job, outputs: list[Path]) -> Optional[str]:
         return None
     return _("The result is {size:.0f} MB, larger than the {target:g} MB target. "
              "Try a shorter video.").format(size=size_mb, target=float(target))
+
+
+def _write_private(path: Path, text: str) -> None:
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(text)
 
 
 def _move_folder_no_clobber(src_dir: Path, target: Path) -> Path:
@@ -212,6 +220,7 @@ class Runner:
             state.progress = 1.0
             state.status = "done"
             state.error = _size_note(job, state.outputs)
+            history.record(job.preset, job.inputs, state.outputs)
             try:
                 actions.apply(job.preset.after, job.inputs)
             except OSError as exc:
@@ -238,8 +247,14 @@ class Runner:
         job.final.parent.mkdir(parents=True, exist_ok=True)
         if job.kind in DIR_KINDS:
             job.tmp.mkdir()
-        for step, argv in enumerate([job.argv, *job.then]):
-            self._run_step(index, job, state, argv, track_progress=step == 0)
+        try:
+            for path, text in job.secret_files.items():
+                _write_private(Path(path), text)
+            for step, argv in enumerate([job.argv, *job.then]):
+                self._run_step(index, job, state, argv, track_progress=step == 0)
+        finally:
+            for path in job.secret_files:
+                Path(path).unlink(missing_ok=True)
 
     def _run_step(self, index: int, job: Job, state: JobState, argv: list[str],
                   track_progress: bool) -> None:

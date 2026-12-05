@@ -4,6 +4,10 @@ from pathlib import Path
 
 from vert.deps import DepStatus
 from vert.engine import archive, document, ffmpeg, image, pdftools
+import uuid
+from typing import Optional
+
+from vert import config
 from vert.mime import archive_stem
 from vert.engine.job import Job
 from vert.naming import render_name, temp_path, unique_path
@@ -34,7 +38,8 @@ def _final_path(preset: Preset, src: Path, today: date, reserved: set) -> Path:
     return final
 
 
-def plan_jobs(preset: Preset, files: list[Path], st: DepStatus, today: date) -> list[Job]:
+def plan_jobs(preset: Preset, files: list[Path], st: DepStatus, today: date,
+              secret: Optional[str] = None) -> list[Job]:
     files = [Path(f).absolute() for f in files]
     reserved: set = set()
     if preset.backend == "archive" and preset.output == "zip" and files:
@@ -71,17 +76,29 @@ def plan_jobs(preset: Preset, files: list[Path], st: DepStatus, today: date) -> 
             jobs.append(Job(preset, [src], final, archive.build_extract(src, tmp), tmp,
                             "extract"))
         elif preset.backend == "pdftool":
-            argv = (pdftools.build_text(src, tmp) if preset.output == "txt"
-                    else pdftools.build_compress(src, tmp))
-            jobs.append(Job(preset, [src], final, argv, tmp, "tool"))
+            action = preset.options.get("action", "text" if preset.output == "txt" else "compress")
+            if action == "split":
+                jobs.append(Job(preset, [src], final, pdftools.build_split(src, tmp), tmp, "pdf"))
+            elif action == "protect":
+                if not secret:
+                    raise ValueError("a password is needed to protect a PDF")
+                argfile = str(config.cache_dir() / "private" / f"qpdf-{uuid.uuid4().hex}.args")
+                jobs.append(Job(preset, [src], final, ["qpdf", f"@{argfile}"], tmp, "tool",
+                                secret_files={argfile: pdftools.protect_arguments(
+                                    src, tmp, secret)}))
+            else:
+                argv = {"text": pdftools.build_text, "rotate": pdftools.build_rotate,
+                        "compress": pdftools.build_compress}[action](src, tmp)
+                jobs.append(Job(preset, [src], final, argv, tmp, "tool"))
         elif preset.backend == "image":
             jobs.append(Job(preset, [src], final, image.build(preset, src, tmp), tmp, "image"))
         elif preset.backend == "img2pdf":
             argv = document.build_images_to_pdf([src], tmp, st.img2pdf)
             jobs.append(Job(preset, [src], final, argv, tmp, "img2pdf"))
         elif preset.backend == "document":
-            jobs.append(Job(preset, [src], final,
-                            document.build_office(src, tmp, preset.output), tmp, "document"))
+            office = document.build_office(src, tmp, preset.output,
+                                           preset.options.get("import_filter", ""))
+            jobs.append(Job(preset, [src], final, office, tmp, "document"))
         elif preset.backend == "pdf":
             jobs.append(Job(preset, [src], final, document.build_pdf_to_png(preset, src, tmp),
                             tmp, "pdf"))
