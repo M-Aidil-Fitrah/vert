@@ -39,9 +39,22 @@ def install_arguments(packages: list[str]) -> GLib.Variant:
     return GLib.Variant("(uass)", (0, list(packages), "hide-finished"))
 
 
+def describe_error(message: str) -> tuple[bool, str]:
+    """(cancelled, readable text) from a D-Bus error message."""
+    name = ""
+    if message.startswith("GDBus.Error:"):
+        name, _sep, message = message[len("GDBus.Error:"):].partition(": ")
+    cancelled = "cancel" in name.lower() or "cancel" in message.lower()
+    return cancelled, message.strip()
+
+
 def install(packages: list[str], on_done: Callable[[bool, Optional[str]], None]) -> None:
     """Start an install; on_done(ok, error_message) runs on the main loop."""
-    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+    try:
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+    except GLib.Error as exc:
+        on_done(False, exc.message)
+        return
 
     def finished(conn, result):
         try:

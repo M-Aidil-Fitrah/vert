@@ -43,3 +43,28 @@ def test_available_false_without_session_service(monkeypatch):
     assert installer.available() is False
     monkeypatch.setattr(installer, "_bus_names", lambda: {installer.SERVICE})
     assert installer.available() is True
+
+
+def test_describe_error_strips_dbus_prefix_and_spots_cancel():
+    cancelled, text = installer.describe_error(
+        "GDBus.Error:org.freedesktop.PackageKit.Modify.Cancelled: The user cancelled")
+    assert cancelled and text == "The user cancelled"
+    cancelled, text = installer.describe_error(
+        "GDBus.Error:org.freedesktop.PackageKit.Modify.Failed: No package pandoc")
+    assert not cancelled and text == "No package pandoc"
+
+
+def test_install_without_session_bus_reports_failure(monkeypatch):
+    from gi.repository import GLib, Gio
+
+    def boom(*_a):
+        raise GLib.Error("no bus")
+
+    monkeypatch.setattr(Gio, "bus_get_sync", boom)
+    results = []
+    installer.install(["pandoc"], lambda ok, err: results.append((ok, err)))
+    assert results and results[0][0] is False
+
+
+def test_pandoc_package_name_matches_fedora():
+    assert deps.packages_for(["pandoc"]) == ["pandoc-cli"]
