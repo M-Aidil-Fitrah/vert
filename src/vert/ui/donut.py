@@ -44,7 +44,11 @@ class DonutWindow(Gtk.ApplicationWindow):
         self.sized = False
         self.pending = None
         self.hover = -1
-        self.t0 = time.monotonic()
+        self.levels: dict[int, float] = {}   # hover highlight per segment, 0..1
+        self.opened_at = None
+        self.last_frame = None
+        self.ticking = False
+        self.animate = Gtk.Settings.get_default().props.gtk_enable_animations
         self._paginate()
 
         self.add_css_class("vert-overlay")
@@ -80,6 +84,7 @@ class DonutWindow(Gtk.ApplicationWindow):
         rest = self.all_presets[start:]
         self.items = geo.layout(rest)
         self.hover = -1
+        self.levels = {}
 
     def _labels(self, item) -> tuple[str, str]:
         if item == "more":
@@ -101,8 +106,12 @@ class DonutWindow(Gtk.ApplicationWindow):
             return
         if self.center is not None and (self.placed_by_pointer or not by_pointer):
             return
+        first = self.center is None
         self.center = geo.clamp_center(x, y, self.area.get_width(), self.area.get_height())
         self.placed_by_pointer = by_pointer
+        if first:
+            self.opened_at = time.monotonic()
+            self._kick()
         self.area.queue_draw()
 
     def _fallback(self) -> bool:
@@ -118,7 +127,7 @@ class DonutWindow(Gtk.ApplicationWindow):
         idx = geo.segment_at(*self.center, x, y, len(self.items))
         if idx != self.hover:
             self.hover = idx
-            self.area.queue_draw()
+            self._kick()
 
     def _on_click(self, _gesture, _n, x, y) -> None:
         if self.center is None:
@@ -142,7 +151,7 @@ class DonutWindow(Gtk.ApplicationWindow):
             return True
         else:
             return False
-        self.area.queue_draw()
+        self._kick()
         return True
 
     def _activate(self, idx: int) -> None:
@@ -150,12 +159,49 @@ class DonutWindow(Gtk.ApplicationWindow):
         if item == "more":
             self.page += 1
             self._paginate()
-            self.area.queue_draw()
+            self.opened_at = time.monotonic()
+            self._kick()
             return
         subprocess.Popen(config.vert_command() + ["convert", "--preset", item.id, "--",
                                                   *map(str, self.files)],
                          start_new_session=True)
         self.close()
+
+    # -- animation ----------------------------------------------------------
+    def _kick(self) -> None:
+        """Start the frame clock until hover levels and the open scale settle."""
+        if not self.animate:
+            self.levels = {i: 1.0 for i in [self.hover] if i >= 0}
+            self.area.queue_draw()
+            return
+        if not self.ticking:
+            self.ticking = True
+            self.last_frame = time.monotonic()
+            self.area.add_tick_callback(self._tick)
+
+    def _tick(self, _widget, _clock) -> bool:
+        now = time.monotonic()
+        step = (now - self.last_frame) * 1000 / geo.HOVER_MS
+        self.last_frame = now
+        busy = False
+        for i in range(len(self.items)):
+            target = 1.0 if i == self.hover else 0.0
+            level = self.levels.get(i, 0.0)
+            if level != target:
+                level = min(level + step, target) if target > level else max(level - step, target)
+                self.levels[i] = level
+                busy = busy or level != target
+        if self.opened_at is not None and (now - self.opened_at) * 1000 < geo.OPEN_MS:
+            busy = True
+        self.area.queue_draw()
+        if not busy:
+            self.ticking = False
+        return busy
+
+    def _open_progress(self) -> float:
+        if not self.animate or self.opened_at is None:
+            return 1.0
+        return min((time.monotonic() - self.opened_at) * 1000 / geo.OPEN_MS, 1.0)
 
     # -- drawing ------------------------------------------------------------
     def _draw(self, _area, cr, _w, _h) -> None:
@@ -163,6 +209,11 @@ class DonutWindow(Gtk.ApplicationWindow):
             return
         cx, cy = self.center
         n = len(self.items)
+        t = self._open_progress()
+        cr.push_group()
+        cr.translate(cx, cy)
+        cr.scale(geo.open_scale(t), geo.open_scale(t))
+        cr.translate(-cx, -cy)
         for i in range(10, 0, -1):
             cr.set_source_rgba(0, 0, 0, 0.035)
             cr.arc(cx, cy + 8, geo.R_OUT + i * 1.6, 0, 2 * math.pi)
@@ -175,10 +226,8 @@ class DonutWindow(Gtk.ApplicationWindow):
             cr.arc(cx, cy, geo.R_OUT, c0, c1)
             cr.arc_negative(cx, cy, geo.R_IN, c1, c0)
             cr.close_path()
-            if i == self.hover:
-                cr.set_source_rgb(*EMERALD)
-            else:
-                cr.set_source_rgba(*INK, 0.97)
+            level = geo.ease_out(self.levels.get(i, 0.0))
+            cr.set_source_rgba(*geo.mix(INK, EMERALD, level), 0.97 + 0.03 * level)
             cr.fill_preserve()
             cr.set_source_rgba(1, 1, 1, 0.07)
             cr.set_line_width(1)
@@ -188,7 +237,7 @@ class DonutWindow(Gtk.ApplicationWindow):
             r = (geo.R_OUT + geo.R_IN) / 2
             tx, ty = cx + r * math.sin(mid), cy - r * math.cos(mid)
             _text(cr, title, tx, ty - 1, 12.5, True, TEXT)
-            _text(cr, hint, tx, ty + 13, 10, False, ON_EMERALD if i == self.hover else FAINT)
+            _text(cr, hint, tx, ty + 13, 10, False, geo.mix(FAINT, ON_EMERALD, level))
         cr.new_path()
         cr.arc(cx, cy, geo.R_IN - 6, 0, 2 * math.pi)
         cr.set_source_rgb(*HUB)
@@ -197,6 +246,8 @@ class DonutWindow(Gtk.ApplicationWindow):
         cr.stroke()
         _text(cr, hub_label(self.files), cx, cy - 2, 11.5, False, TEXT)
         _text(cr, _("Esc to cancel"), cx, cy + 13, 10, False, FAINT)
+        cr.pop_group_to_source()
+        cr.paint_with_alpha(geo.ease_out(t))
 
 
 def _text(cr, s, x, y, size, bold, rgb) -> None:

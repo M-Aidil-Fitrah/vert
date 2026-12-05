@@ -7,6 +7,10 @@ GAP = 0.035
 MAX_SEGMENTS = 8
 EDGE = 12
 
+OPEN_MS = 160
+HOVER_MS = 110
+OPEN_FROM_SCALE = 0.86
+
 
 def segment_at(cx: float, cy: float, x: float, y: float, n: int) -> int:
     """Index of the ring segment under (x, y); -1 for the hub or outside."""
@@ -39,3 +43,17 @@ def next_index(current: int, n: int, step: int) -> int:
     if current < 0:
         return 0 if step > 0 else n - 1
     return (current + step) % n
+
+
+def ease_out(t: float) -> float:
+    """Cubic ease-out, clamped to [0, 1]."""
+    t = min(max(t, 0.0), 1.0)
+    return 1 - (1 - t) ** 3
+
+
+def open_scale(t: float) -> float:
+    return OPEN_FROM_SCALE + (1.0 - OPEN_FROM_SCALE) * ease_out(t)
+
+
+def mix(a: tuple, b: tuple, t: float) -> tuple:
+    return tuple(x + (y - x) * t for x, y in zip(a, b))

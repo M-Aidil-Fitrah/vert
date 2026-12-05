@@ -45,3 +45,19 @@ def test_next_index_wraps():
     assert g.next_index(-1, 6, 1) == 0
     assert g.next_index(5, 6, 1) == 0
     assert g.next_index(0, 6, -1) == 5
+
+
+def test_ease_out_endpoints_and_monotonic():
+    assert g.ease_out(0) == 0 and g.ease_out(1) == 1
+    values = [g.ease_out(i / 10) for i in range(11)]
+    assert values == sorted(values)
+    assert g.ease_out(-1) == 0 and g.ease_out(2) == 1
+
+
+def test_open_scale_starts_small_and_ends_full():
+    assert g.open_scale(0) == g.OPEN_FROM_SCALE
+    assert g.open_scale(1) == 1.0
+
+
+def test_mix_colors():
+    assert g.mix((0, 0, 0), (1, 1, 1), 0.25) == (0.25, 0.25, 0.25)
