@@ -38,10 +38,14 @@ existing file, and never deletes an original permanently.
 | Any files and folders | ZIP archive |
 | ZIP, 7z, RAR, tar.gz, tar.xz, … | Extracted into a new folder |
 
-The settings app also keeps a **history** of recent conversions (open the
-result or undo it), lets you **star** favorite presets so they lead the ring,
-**export and import** presets to share them, and can run conversions quietly
-with only a notification. Drop files onto the window to open the ring there.
+The settings app also keeps a **history** of recent conversions with their
+size before and after (open the result or undo it), lets you **star** favorite
+presets so they lead the ring, **search** presets, **export and import** presets
+to share them, and can run conversions quietly with only a notification. Drop
+files onto the window to open the ring there. Notifications have **Open folder**
+and **Undo** buttons, Files offers **Convert again** with your last preset, and
+the ring answers to keys `1`–`8` or to typing a format's name. Vert follows the
+system light or dark style.
 
 ## How it works
 
@@ -92,6 +96,14 @@ cd vert
 Vert installs into `~/.local`. Restart Files afterwards (`nautilus -q`) so the
 menu item appears, then open **Vert** from the app grid to edit presets.
 
+## Updates
+
+You only run `./install.sh` once. Vert checks this repository's releases (at
+most once a day, or with **Check now** on the General page). When a new version
+is out, the app shows what changed and an **Update now** button that downloads,
+builds and installs it into `~/.local` without sudo. If an update fails, the
+installed version stays as it was.
+
 ## Uninstall
 
 ```bash
@@ -128,6 +140,10 @@ meson setup build && meson test -C build    # desktop file and metadata checks
 11. *Protect PDF* asks for the password twice; the result asks for it when opened.
 12. Star a preset: it is first in the ring. Convert something, then undo it from
     **History**: the result moves to Trash.
+13. The notification after converting has **Open folder** and **Undo**, also when
+    the Vert window is closed.
+14. With an older version installed, **Check now** offers the new release with its
+    notes, and **Update now** installs it.
 
 ## License
 

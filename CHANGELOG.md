@@ -4,6 +4,20 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-06
+
+### Added
+- Update Vert from inside the app: it checks GitHub releases, shows what changed and installs the new version with one button.
+- "What's new" window after an update.
+- Size before and after each conversion, in the progress window and in History.
+- Cancel a single file in the progress window.
+- First-run guide.
+- Light style that follows the system setting.
+- "Convert again" in the Files menu with your last preset.
+- Ring shortcuts: keys 1 to 8, or type a format's name.
+- Open folder and Undo buttons on notifications, even when Vert is closed.
+- Search box in the preset sidebar.
+
 ## [0.3.0] - 2026-12-06
 
 ### Added
