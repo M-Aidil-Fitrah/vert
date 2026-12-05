@@ -45,6 +45,10 @@ class PresetSidebar(Gtk.Box):
         self.selected: Optional[str] = None
         self.cfg: Optional[Config] = None
 
+        self.query = ""
+        self.search = Gtk.SearchEntry(placeholder_text=_("Search presets"), margin_bottom=8)
+        self.search.connect("search-changed", self._on_search)
+        self.append(self.search)
         self.tree = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
         self.append(Gtk.ScrolledWindow(child=self.tree, vexpand=True,
                                        hscrollbar_policy=Gtk.PolicyType.NEVER))
@@ -62,6 +66,11 @@ class PresetSidebar(Gtk.Box):
             action.connect("activate", self._on_menu, name)
             group.add_action(action)
         self.insert_action_group("preset", group)
+
+    def _on_search(self, entry) -> None:
+        self.query = entry.get_text()
+        if self.cfg is not None:
+            self.show(self.cfg, self.selected)
 
     def _current_group(self) -> str:
         if self.cfg and self.selected:
@@ -83,7 +92,15 @@ class PresetSidebar(Gtk.Box):
                 self.expanded.add(ops.group_of(p))
         while child := self.tree.get_first_child():
             self.tree.remove(child)
-        for group, items in ops.grouped(cfg).items():
+        groups = ops.filter_presets(cfg, self.query)
+        if self.query:
+            self.expanded |= set(groups)
+        if not groups:
+            empty = Gtk.Label(label=_("No preset matches"), xalign=0, margin_start=8,
+                              margin_top=6)
+            empty.add_css_class("vert-faint")
+            self.tree.append(empty)
+        for group, items in groups.items():
             self._add_group(group, items)
 
     def _add_group(self, group: str, items: list[Preset]) -> None:

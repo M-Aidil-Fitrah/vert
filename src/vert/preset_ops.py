@@ -37,6 +37,20 @@ def grouped(cfg: Config) -> dict[str, list[Preset]]:
     return out
 
 
+def filter_presets(cfg: Config, query: str) -> dict[str, list[Preset]]:
+    """Groups with the presets whose name, format or hint contains the query."""
+    q = query.strip().lower()
+    if not q:
+        return grouped(cfg)
+    out: dict[str, list[Preset]] = {}
+    for group, items in grouped(cfg).items():
+        hits = [p for p in items if any(q in str(v).lower() for v in
+                                        (p.name, p.short, p.hint, p.output, p.id))]
+        if hits:
+            out[group] = hits
+    return out
+
+
 def apply_field(preset: Preset, field: str, value) -> Preset:
     p = copy.deepcopy(preset)
     if field == "name":
