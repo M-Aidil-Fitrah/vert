@@ -26,6 +26,14 @@ _VERSION = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")
 
 
 class UpdateError(Exception):
+    """changed=True when files of the installation may already have been replaced."""
+
+    def __init__(self, message: str, changed: bool = False):
+        super().__init__(message)
+        self.changed = changed
+
+
+class CheckError(Exception):
     pass
 
 
@@ -49,10 +57,10 @@ def is_newer(candidate: str, current: str = None) -> bool:
 def _urls(version: str = "") -> dict:
     base = os.environ.get("VERT_UPDATE_SERVER")
     if base:
-        return {"tags": f"{base}/repos/{REPO}/tags",
+        return {"tags": f"{base}/repos/{REPO}/tags?per_page=100",
                 "archive": f"{base}/{REPO}/archive/refs/tags/v{version}.tar.gz",
                 "changelog": f"{base}/{REPO}/v{version}/CHANGELOG.md"}
-    return {"tags": f"https://api.github.com/repos/{REPO}/tags",
+    return {"tags": f"https://api.github.com/repos/{REPO}/tags?per_page=100",
             "archive": f"https://github.com/{REPO}/archive/refs/tags/v{version}.tar.gz",
             "changelog": f"https://raw.githubusercontent.com/{REPO}/v{version}/CHANGELOG.md"}
 
@@ -85,19 +93,38 @@ def _save_state(data: dict) -> None:
         pass
 
 
-def check(force: bool = False) -> Optional[str]:
-    """A newer version than the installed one, or None (also when offline)."""
+def check(force: bool = False, raise_errors: bool = False) -> Optional[str]:
+    """A newer version than the installed one, or None.
+
+    Background checks stay silent when offline; a check the user asked for
+    (raise_errors=True) raises CheckError so it is not mistaken for "up to date".
+    """
     state = _state()
     if not force and time.time() - state.get("checked_at", 0) < CHECK_EVERY_S:
         latest = state.get("latest")
     else:
         try:
-            latest = latest_from_tags(json.loads(_get(_urls()["tags"])))
-        except (OSError, ValueError):
+            tags = json.loads(_get(_urls()["tags"]))
+            if not isinstance(tags, list):
+                raise ValueError(_("GitHub sent an unexpected answer"))
+            latest = latest_from_tags([t for t in tags if isinstance(t, dict)])
+        except Exception as exc:  # offline, rate limit, odd reply: never crash
+            if raise_errors:
+                raise CheckError(str(exc)) from exc
             return None
         state.update(checked_at=time.time(), latest=latest)
         _save_state(state)
     return latest if latest and is_newer(latest) else None
+
+
+def should_notify(version: str) -> bool:
+    return _state().get("notified") != version
+
+
+def mark_notified(version: str) -> None:
+    state = _state()
+    state["notified"] = version
+    _save_state(state)
 
 
 def release_notes(version: str) -> list[tuple[str, str]]:
@@ -143,7 +170,16 @@ def clear_whats_new() -> None:
 
 # -- install ------------------------------------------------------------------------
 def can_update() -> bool:
-    return config.PREFIX is not None and shutil.which("meson") is not None
+    """Only a per-user install (a writable prefix in the home folder) updates itself;
+    a system install (/usr, e.g. an RPM) is updated by the package manager."""
+    prefix = config.PREFIX
+    if prefix is None or shutil.which("meson") is None:
+        return False
+    try:
+        inside_home = Path(prefix).resolve().is_relative_to(Path.home().resolve())
+    except OSError:
+        return False
+    return inside_home and os.access(prefix, os.W_OK)
 
 
 def extract(archive: Path, dest: Path) -> Path:
@@ -161,13 +197,14 @@ def extract(archive: Path, dest: Path) -> Path:
     return tops[0]
 
 
-def _run(argv: list[str], log: Callable[[str], None], cwd: Optional[Path] = None) -> None:
+def _run(argv: list[str], log: Callable[[str], None], cwd: Optional[Path] = None,
+         changed: bool = False) -> None:
     log("$ " + " ".join(argv))
     proc = subprocess.run(argv, cwd=cwd, capture_output=True, text=True)
     for line in (proc.stdout + proc.stderr).splitlines()[-20:]:
         log(line)
     if proc.returncode != 0:
-        raise UpdateError(_("{step} failed").format(step=argv[0]))
+        raise UpdateError(_("{step} failed").format(step=" ".join(argv[:2])), changed=changed)
 
 
 def install(version: str, prefix: Path, log: Callable[[str], None]) -> None:
@@ -188,7 +225,7 @@ def install(version: str, prefix: Path, log: Callable[[str], None]) -> None:
         _run(["meson", "setup", str(work / "build"), f"--prefix={prefix}"], log, cwd=source)
         _run(["meson", "compile", "-C", str(work / "build")], log)
         log(_("Installing…"))
-        _run(["meson", "install", "-C", str(work / "build")], log)
+        _run(["meson", "install", "-C", str(work / "build")], log, changed=True)
     for argv in (["gtk-update-icon-cache", "-q", "-f", "-t",
                   str(prefix / "share" / "icons" / "hicolor")],
                  ["update-desktop-database", "-q", str(prefix / "share" / "applications")]):

@@ -133,6 +133,7 @@ class UpdateWindow(_Base):
         GLib.idle_add(add)
 
     def _update(self, _btn) -> None:
+        self.error_changed = False
         self.update_btn.set_sensitive(False)
         self.later.set_sensitive(False)
         self.status.set_visible(True)
@@ -143,6 +144,7 @@ class UpdateWindow(_Base):
                 updater.install(self.version, config.PREFIX, self._log)
                 GLib.idle_add(self._done, None)
             except updater.UpdateError as exc:
+                self.error_changed = exc.changed
                 GLib.idle_add(self._done, str(exc))
             except Exception as exc:  # keep the window usable whatever happens
                 GLib.idle_add(self._done, str(exc))
@@ -153,8 +155,14 @@ class UpdateWindow(_Base):
         while child := self.buttons.get_first_child():
             self.buttons.remove(child)
         if error:
-            self.status.set_label(_("The update did not finish: {error}. Vert was not "
-                                    "changed.").format(error=error))
+            if self.error_changed:
+                text = _("The update stopped while installing: {error}. Some files may be "
+                         "new and some old. Try Update again, or run ./install.sh from a "
+                         "fresh copy of Vert.").format(error=error)
+            else:
+                text = _("The update did not finish: {error}. Vert was not "
+                         "changed.").format(error=error)
+            self.status.set_label(text)
             self.status.add_css_class("vert-danger")
             close = Gtk.Button(label=_("Close"))
             close.connect("clicked", lambda _b: self.close())
@@ -180,10 +188,14 @@ class UpdateWindow(_Base):
 
     def _restart_vert(self, _btn) -> None:
         # Start the new version once this process has gone away.
-        command = " ".join(f"'{a}'" for a in config.vert_command())
-        subprocess.Popen(["sh", "-c", f"sleep 1; exec {command}"], start_new_session=True)
+        subprocess.Popen(restart_command(config.vert_command()), start_new_session=True)
         app = self.get_transient_for().get_application()
         app.quit()
+
+
+def restart_command(argv: list[str]) -> list[str]:
+    import shlex
+    return ["sh", "-c", f"sleep 2; exec {shlex.join(argv)}"]
 
 
 def notify_if_newer(app, settings) -> None:
@@ -193,7 +205,8 @@ def notify_if_newer(app, settings) -> None:
 
     def work():
         version = updater.check()
-        if version:
+        if version and updater.should_notify(version):
+            updater.mark_notified(version)
             GLib.idle_add(_send, version)
 
     def _send(version):

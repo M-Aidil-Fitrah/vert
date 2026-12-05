@@ -142,8 +142,6 @@ class ProgressWindow(Gtk.ApplicationWindow):
         self._refresh()
         self.runner.start()
         GLib.timeout_add(120, self._pulse)
-        from vert.ui.update_window import notify_if_newer
-        notify_if_newer(app, settings)
 
     # -- runner -> UI -------------------------------------------------------
     def _from_thread(self, index: int, _state: JobState) -> None:
@@ -168,6 +166,8 @@ class ProgressWindow(Gtk.ApplicationWindow):
             self.notified = True
             self.cancel_btn.set_label(_("Close"))
             self._notify(states)
+            from vert.ui.update_window import notify_if_newer
+            notify_if_newer(self.get_application(), self.settings)
             if text.all_done(states):
                 GLib.timeout_add(AUTO_CLOSE_MS, self._auto_close)
 

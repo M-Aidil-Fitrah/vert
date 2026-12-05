@@ -81,7 +81,7 @@ class _Server:
 
             def do_GET(self):
                 outer.hits.append(self.path)
-                if self.path.endswith("/tags"):
+                if self.path.split("?")[0].endswith("/tags"):
                     body = json.dumps(outer.tags).encode()
                 else:
                     f = outer.root / self.path.lstrip("/")

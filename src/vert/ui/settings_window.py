@@ -193,7 +193,12 @@ class SettingsWindow(Gtk.ApplicationWindow):
         import threading
 
         def work():
-            version = updater.check(force=force)
+            try:
+                version = updater.check(force=force, raise_errors=not quiet)
+            except updater.CheckError as exc:
+                GLib.idle_add(self.toast, _("Could not check for updates: {error}").format(
+                    error=exc))
+                return
             GLib.idle_add(self._update_found, version, quiet)
 
         threading.Thread(target=work, daemon=True).start()
