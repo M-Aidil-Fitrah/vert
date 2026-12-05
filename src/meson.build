@@ -1,6 +1,7 @@
 vert_sources = files(
   'vert/__init__.py',
   'vert/config.py',
+  'vert/deps.py',
   'vert/i18n.py',
   'vert/main.py',
   'vert/mime.py',
