@@ -17,7 +17,7 @@ AUTO_CLOSE_MS = 3000
 
 
 class _JobRow(Gtk.Box):
-    def __init__(self, job: Job):
+    def __init__(self, job: Job, on_cancel=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         self.add_css_class("vert-job")
         top = Gtk.Box(spacing=8)
@@ -32,7 +32,18 @@ class _JobRow(Gtk.Box):
         top.append(icon)
         top.append(self.name)
         top.append(self.state)
+        self.cancel_btn = Gtk.Button(icon_name="window-close-symbolic",
+                                     tooltip_text=_("Cancel this file"),
+                                     valign=Gtk.Align.CENTER)
+        self.cancel_btn.add_css_class("flat")
+        self.cancel_btn.add_css_class("vert-row-cancel")
+        if on_cancel:
+            self.cancel_btn.connect("clicked", lambda _b: on_cancel())
+        top.append(self.cancel_btn)
         self.append(top)
+        self.sizes = Gtk.Label(xalign=0, visible=False, margin_start=21, margin_top=2)
+        self.sizes.add_css_class("vert-faint")
+        self.append(self.sizes)
 
         self.bar = Gtk.ProgressBar(margin_top=7, visible=False)
         self.append(self.bar)
@@ -59,6 +70,10 @@ class _JobRow(Gtk.Box):
         elif st.status == "failed":
             self.state.add_css_class("vert-danger")
         running = st.status == "running"
+        self.cancel_btn.set_visible(st.status in ("waiting", "running"))
+        change = text.size_change(st.input_bytes, st.output_bytes) if st.status == "done" else None
+        self.sizes.set_visible(bool(change))
+        self.sizes.set_label(change or "")
         self.bar.set_visible(running)
         if running:
             if st.progress is None:
@@ -101,7 +116,8 @@ class ProgressWindow(Gtk.ApplicationWindow):
 
         listing = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         listing.add_css_class("vert-glass")
-        self.rows = [_JobRow(j) for j in jobs]
+        self.rows = [_JobRow(j, (lambda i=i: self.runner.cancel_job(i)))
+                     for i, j in enumerate(jobs)]
         for i, row in enumerate(self.rows):
             if i:
                 row.add_css_class("vert-row-sep")

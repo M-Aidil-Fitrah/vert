@@ -225,6 +225,7 @@ window.vert-window switch:checked { background-color: @vert_emerald; }
   background-color: @vert_emerald;
 }
 .vert-done { color: @vert_emerald_text; }
+window.vert-window button.vert-row-cancel { min-height: 20px; min-width: 20px; padding: 0; }
 .vert-danger { color: @vert_danger; }
 .vert-log { font-family: monospace; font-size: 0.9em; color: @vert_dim; }
 

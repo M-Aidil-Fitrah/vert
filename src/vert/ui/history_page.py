@@ -70,6 +70,10 @@ class HistoryPage(Gtk.ScrolledWindow):
         status = _("undone, ") if e.undone else ""
         detail.set_label(_("{status}{time}, saved as {result}").format(
             status=status, time=when(e.time, now), result=result))
+        from vert.ui.progress_text import size_change
+        change = size_change(*e.sizes) if len(e.sizes) == 2 else None
+        if change:
+            detail.set_label(detail.get_label() + "\n" + change)
         text.append(detail)
         row.append(text)
         existing = [p for p in map(Path, e.outputs) if p.exists()]
