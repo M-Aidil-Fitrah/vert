@@ -116,31 +116,42 @@ def _ffmpeg_stamp() -> str:
     return f"{path}:{st.st_mtime_ns}:{st.st_size}"
 
 
-def cached(max_age_s: int = 86400) -> DepStatus:
-    """Installed tools, looked up fresh each time (cheap); only the slow
-    `ffmpeg -encoders` probe is cached, keyed on the ffmpeg binary."""
+def cached(max_age_s: int = 86400, quick: bool = False) -> DepStatus:
+    """Installed tools, looked up fresh each time (cheap). The slow probes (an
+    ffmpeg test encode, ImageMagick formats, 7z codecs) are cached, keyed on the
+    ffmpeg binary. quick=True (inside Nautilus) never runs them: it uses the
+    cache if any, else assumes the tools work; `vert convert` re-checks fully."""
     binaries = {name: shutil.which(name) is not None for name in BINARIES}
     stamp = _ffmpeg_stamp()
     path = _cache_file()
-    h264 = None
-    probed = False
+    data: dict = {}
     try:
         data = json.loads(path.read_text())
-        if (data.get("ffmpeg") == stamp and max_age_s > 0
-                and time.time() - data["checked_at"] < max_age_s):
-            h264, probed = data.get("h264_encoder"), True
-    except (OSError, ValueError, KeyError, TypeError):
-        pass
-    if not probed:
-        h264 = _probe_h264() if binaries["ffmpeg"] else None
-        try:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps({"checked_at": time.time(), "ffmpeg": stamp,
-                                        "h264_encoder": h264}))
-        except OSError:
-            pass
+    except (OSError, ValueError):
+        data = {}
+    fresh = (data.get("ffmpeg") == stamp and max_age_s > 0
+             and time.time() - data.get("checked_at", 0) < max_age_s)
+    if quick and not fresh:
+        if data.get("ffmpeg") == stamp:
+            fresh = True  # stale but same ffmpeg: good enough for showing a menu
+        else:
+            return DepStatus(binaries=binaries,
+                             h264_encoder="libx264" if binaries["ffmpeg"] else None,
+                             img2pdf=_has_img2pdf(), image_formats=None, rar_7z=True)
+    if fresh:
+        return DepStatus(binaries=binaries, h264_encoder=data.get("h264_encoder"),
+                         img2pdf=_has_img2pdf(), image_formats=data.get("image_formats"),
+                         rar_7z=bool(data.get("rar_7z", True)))
+    h264 = _probe_h264() if binaries["ffmpeg"] else None
     formats = _image_formats() if binaries.get("magick") else None
     rar = _rar_with_7z() if binaries.get("7z") else False
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"checked_at": time.time(), "ffmpeg": stamp,
+                                    "h264_encoder": h264, "image_formats": formats,
+                                    "rar_7z": rar}))
+    except OSError:
+        pass
     return DepStatus(binaries=binaries, h264_encoder=h264, img2pdf=_has_img2pdf(),
                      image_formats=formats, rar_7z=rar)
 

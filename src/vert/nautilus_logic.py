@@ -13,7 +13,7 @@ def should_show(paths: list[Optional[Path]]) -> bool:
     try:
         if not paths or any(p is None or not (p.is_file() or p.is_dir()) for p in paths):
             return False
-        return bool(pick.candidates(paths))
+        return bool(pick.candidates(paths, quick=True))
     except Exception:  # never let an error reach Nautilus
         log.exception("could not decide whether to show the Vert item")
         return False
@@ -28,7 +28,7 @@ def repeat_preset(paths: list[Optional[Path]]):
         last = history.last_preset_id()
         if last is None:
             return None
-        return next((p for p in pick.candidates(paths) if p.id == last), None)
+        return next((p for p in pick.candidates(paths, quick=True) if p.id == last), None)
     except Exception:
         log.exception("could not work out the repeat preset")
         return None
