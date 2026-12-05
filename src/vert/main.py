@@ -38,7 +38,7 @@ def prepare_convert(preset_id: str, files: list[str]):
     if preset is None:
         return _("Unknown preset: {id}").format(id=preset_id)
     paths = [Path(f).absolute() for f in files]
-    missing = [p for p in paths if not p.is_file()]
+    missing = [p for p in paths if not (p.is_file() or p.is_dir())]
     if missing:
         return _("File not found: {path}").format(path=missing[0])
     status = deps.cached()

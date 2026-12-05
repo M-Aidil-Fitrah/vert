@@ -21,7 +21,7 @@ def test_group_of():
 
 def test_grouped_keeps_order(cfg):
     groups = ops.grouped(cfg)
-    assert list(groups) == ["audio", "video", "image", "documents"]
+    assert list(groups) == ["audio", "video", "image", "documents", "files"]
     assert [p.id for p in groups["audio"]][:2] == ["to-mp3", "to-aac"]
 
 

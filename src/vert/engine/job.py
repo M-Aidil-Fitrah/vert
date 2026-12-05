@@ -5,10 +5,10 @@ from typing import Literal, Optional
 
 from vert.presets import Preset
 
-Kind = Literal["ffmpeg", "image", "document", "pdf", "img2pdf", "pandoc", "tool"]
+Kind = Literal["ffmpeg", "image", "document", "pdf", "img2pdf", "pandoc", "tool", "extract"]
 
 # Kinds whose temporary path is a folder the tools write into.
-DIR_KINDS = ("document", "pdf")
+DIR_KINDS = ("document", "pdf", "extract")
 
 
 @dataclass
@@ -21,3 +21,4 @@ class Job:
     kind: Kind
     duration_s: Optional[float] = None
     then: list[list[str]] = field(default_factory=list)  # further steps, run in order
+    cwd: Optional[Path] = None                            # working folder for the tools

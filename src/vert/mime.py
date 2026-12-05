@@ -3,9 +3,14 @@ import mimetypes
 from pathlib import Path
 from typing import Literal, Optional
 
-Category = Literal["audio", "video", "image", "office", "pdf", "markdown", "text"]
+Category = Literal["audio", "video", "image", "office", "pdf", "markdown", "text", "archive",
+                   "csv", "folder", "other"]
 CATEGORIES: tuple[Category, ...] = ("audio", "video", "image", "office", "pdf", "markdown",
-                                    "text")
+                                    "text", "archive", "csv", "folder", "other")
+
+# Multi-part suffixes first so "x.tar.gz" is an archive named "x".
+ARCHIVE_SUFFIXES = (".tar.gz", ".tar.xz", ".tar.bz2", ".tar.zst", ".tgz", ".tbz2", ".txz",
+                    ".tar", ".zip", ".7z", ".rar")
 
 _OFFICE_EXACT = {
     "application/msword",
@@ -32,6 +37,8 @@ _EXTRA = {
     ".md": "text/markdown",
     ".markdown": "text/markdown",
     ".txt": "text/plain",
+    ".csv": "text/csv",
+    ".svg": "image/svg+xml",
 }
 
 
@@ -45,6 +52,8 @@ def category_for_mime(mime: str) -> Optional[Category]:
         return "markdown"
     if mime == "text/plain":
         return "text"
+    if mime == "text/csv":
+        return "csv"
     major = mime.split("/", 1)[0]
     if major in ("audio", "video", "image"):
         return major  # type: ignore[return-value]
@@ -59,6 +68,25 @@ def mime_for_path(path: Path) -> Optional[str]:
     return guessed
 
 
+def _archive_suffix(path: Path) -> Optional[str]:
+    name = path.name.lower()
+    return next((s for s in ARCHIVE_SUFFIXES if name.endswith(s) and len(name) > len(s)), None)
+
+
+def archive_stem(path: Path) -> str:
+    suffix = _archive_suffix(path)
+    return path.name[:-len(suffix)] if suffix else path.stem
+
+
 def category_for_path(path: Path) -> Optional[Category]:
+    if path.is_dir():
+        return "folder"
+    if _archive_suffix(path):
+        return "archive"
     mime = mime_for_path(path)
     return category_for_mime(mime) if mime else None
+
+
+def selection_category(path: Path) -> Category:
+    """Category used for matching a selection; unknown files count as "other"."""
+    return category_for_path(path) or "other"

@@ -8,8 +8,8 @@ import pytest
 from vert import deps, main, presets
 
 
-def _run(argv):
-    subprocess.run(argv, check=True, capture_output=True)
+def _run(argv, cwd=None):
+    subprocess.run(argv, check=True, capture_output=True, cwd=cwd)
 
 
 def _sample(category: str, folder: Path) -> Path:
@@ -24,6 +24,18 @@ def _sample(category: str, folder: Path) -> Path:
                   "-shortest", "-c:v", "libx264", "-c:a", "aac", "-pix_fmt", "yuv420p",
                   str(path)])
         return path
+    if category == "any":
+        album = folder / "Album Liburan"
+        album.mkdir()
+        (album / "a.txt").write_text("a")
+        return album
+    if category == "archive":
+        album = folder / "arsip"
+        album.mkdir()
+        (album / "a.txt").write_text("a")
+        _run(["zip", "-r", "-q", str(folder / "arsip.zip"), "arsip"], cwd=folder)
+        shutil.rmtree(album)
+        return folder / "arsip.zip"
     if category == "markdown":
         path = folder / "catatan.md"
         path.write_text("# Judul\n\nHalo **Vert**.\n\n- satu\n- dua\n")
@@ -67,7 +79,7 @@ EXPECTED_MIME = {
     "gif": "image/gif", "jpg": "image/jpeg", "png": "image/png", "webp": "image/webp",
     "ico": "image/vnd.microsoft.icon", "pdf": "application/pdf",
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    "html": "text/html", "txt": "text/plain",
+    "html": "text/html", "txt": "text/plain", "zip": "application/zip",
 }
 
 
@@ -99,9 +111,12 @@ def test_preset_converts_real_file(preset, tmp_path, xdg, capsys):
     assert code == 0, captured.err
     outputs = [Path(line[6:]) for line in captured.out.splitlines() if line.startswith("done: ")]
     assert outputs and all(o.exists() and o.stat().st_size > 0 for o in outputs)
-    ext = src.suffix.lstrip(".") if preset.output == "same" else preset.output
-    for out in outputs:
-        assert out.suffix == "." + ext
-        assert _kind(out) in (EXPECTED_MIME[ext], "audio/wav", "image/x-icon")
+    if preset.output == "extract":
+        assert all(o.is_dir() and any(o.iterdir()) for o in outputs)
+    else:
+        ext = src.suffix.lstrip(".") if preset.output == "same" else preset.output
+        for out in outputs:
+            assert out.suffix == "." + ext
+            assert _kind(out) in (EXPECTED_MIME[ext], "audio/wav", "image/x-icon")
     assert all(s.exists() for s in sources)
     assert not [p for p in folder.iterdir() if ".vert-tmp" in p.name]

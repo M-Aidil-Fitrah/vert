@@ -16,8 +16,10 @@ GROUP_LABELS = {
     "video": lambda: _("Video"),
     "image": lambda: _("Images"),
     "documents": lambda: _("Documents"),
+    "files": lambda: _("Files and archives"),
 }
-GROUP_ICONS = {"audio": "audio", "video": "video", "image": "image", "documents": "office"}
+GROUP_ICONS = {"audio": "audio", "video": "video", "image": "image", "documents": "office",
+               "files": "archive"}
 REVEAL_MS = 200
 SIDEBAR_WIDTH = 210
 

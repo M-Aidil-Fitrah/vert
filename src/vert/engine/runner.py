@@ -102,6 +102,20 @@ def _size_note(job: Job, outputs: list[Path]) -> Optional[str]:
              "Try a shorter video.").format(size=size_mb, target=float(target))
 
 
+def _move_folder_no_clobber(src_dir: Path, target: Path) -> Path:
+    """Move the contents of src_dir into a brand-new folder at target (or "target (n)")."""
+    while True:
+        try:
+            target.mkdir()
+            break
+        except FileExistsError:
+            target = unique_path(target.parent, target.name)
+    for child in src_dir.iterdir():
+        os.replace(child, target / child.name)
+    src_dir.rmdir()
+    return target
+
+
 class _Cancelled(Exception):
     pass
 
@@ -234,7 +248,7 @@ class Runner:
                 raise _Cancelled
             proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                     stdin=subprocess.DEVNULL, text=True, errors="replace",
-                                    start_new_session=True)
+                                    start_new_session=True, cwd=job.cwd)
             self._running[index] = proc
         err_chunks: list[str] = []
         reader = threading.Thread(target=lambda: err_chunks.append(proc.stderr.read()),
@@ -258,6 +272,8 @@ class Runner:
             raise RuntimeError(_explain(state.log, job.final.parent))
 
     def _finalize(self, job: Job) -> list[Path]:
+        if job.kind == "extract":
+            return [_move_folder_no_clobber(job.tmp, job.final)]
         if job.kind == "pdf":
             outputs = []
             for page in sorted(job.tmp.iterdir()):

@@ -18,12 +18,13 @@ def test_candidates_for_jpg(xdg, all_tools):
     assert "to-png" in ids and "to-mp3" not in ids
 
 
-def test_candidates_for_mixed_selection_is_empty(xdg, all_tools):
-    assert pick.candidates([Path("/p/a.jpg"), Path("/p/b.mp4")]) == []
+def test_candidates_for_mixed_selection_only_zip(xdg, all_tools):
+    assert [p.id for p in pick.candidates([Path("/p/a.jpg"), Path("/p/b.mp4")])] == \
+        ["compress-zip"]
 
 
 def test_candidates_for_unknown_type_is_empty(xdg, all_tools):
-    assert pick.candidates([Path("/p/a.csv")]) == []
+    assert [p.id for p in pick.candidates([Path("/p/a.xyz")])] == ["compress-zip"]
 
 
 def test_candidates_skip_unavailable(xdg, all_tools):
@@ -37,3 +38,9 @@ def test_hub_label():
     assert pick.hub_label([Path("/p/a.jpg"), Path("/p/b.jpg")]) == "2 files"
     long = pick.hub_label([Path("/p/" + "x" * 40 + ".jpg")])
     assert len(long) <= 18 and long.endswith("…")
+
+
+def test_candidates_accept_folders_and_unknown_for_any(xdg, all_tools, tmp_path):
+    (tmp_path / "album").mkdir()
+    ids = [p.id for p in pick.candidates([tmp_path / "album", tmp_path / "x.weird"])]
+    assert ids == ["compress-zip"]

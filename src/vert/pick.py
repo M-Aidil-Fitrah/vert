@@ -3,7 +3,7 @@ from pathlib import Path
 
 from vert import deps, presets
 from vert.i18n import ngettext
-from vert.mime import category_for_path
+from vert.mime import selection_category
 
 HUB_MAX = 18
 
@@ -12,10 +12,7 @@ def candidates(files: list[Path]) -> list[presets.Preset]:
     categories = set()
     suffixes = {f.suffix.lower() for f in files}
     for f in files:
-        cat = category_for_path(f)
-        if cat is None:
-            return []
-        categories.add(cat)
+        categories.add(selection_category(f))
     cfg, _warning = presets.load()
     status = deps.cached()
     return [p for p in presets.matching_presets(cfg, categories, len(files), suffixes)

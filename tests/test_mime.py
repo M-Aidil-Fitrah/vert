@@ -15,7 +15,7 @@ from vert import mime
     ("g.txt", "text"),
     ("notes.md", "markdown"),
     ("README.markdown", "markdown"),
-    ("data.csv", None),
+    ("data.xyz", None),
     ("h", None),
 ])
 def test_category_for_path(name, cat):
@@ -35,3 +35,26 @@ def test_category_for_path(name, cat):
 ])
 def test_category_for_mime(m, cat):
     assert mime.category_for_mime(m) == cat
+
+
+@pytest.mark.parametrize("name,cat", [
+    ("a.zip", "archive"), ("b.7z", "archive"), ("c.rar", "archive"), ("d.tar.gz", "archive"),
+    ("e.tgz", "archive"), ("f.tar.xz", "archive"), ("g.tar.zst", "archive"),
+    ("h.csv", "csv"), ("i.svg", "image"),
+])
+def test_v03_categories(name, cat):
+    assert mime.category_for_path(Path(name)) == cat
+
+
+def test_folder_category(tmp_path):
+    assert mime.category_for_path(tmp_path) == "folder"
+
+
+def test_selection_category_marks_unknown_as_other():
+    assert mime.selection_category(Path("x.weird")) == "other"
+    assert mime.selection_category(Path("x.mp3")) == "audio"
+
+
+def test_archive_stem():
+    assert mime.archive_stem(Path("/a/backup.tar.gz")) == "backup"
+    assert mime.archive_stem(Path("/a/foto.zip")) == "foto"

@@ -11,11 +11,13 @@ from vert.i18n import _
 from vert.mime import CATEGORIES, Category
 
 SCHEMA_VERSION = 1
-BACKENDS = ("ffmpeg", "image", "document", "pdf", "img2pdf", "pandoc", "pdftool", "pdfmerge")
+BACKENDS = ("ffmpeg", "image", "document", "pdf", "img2pdf", "pandoc", "pdftool", "pdfmerge",
+            "archive")
 AFTER_ACTIONS = ("keep", "trash", "move")
 
 Backend = Literal["ffmpeg", "image", "document", "pdf", "img2pdf", "pandoc", "pdftool",
-                  "pdfmerge"]
+                  "pdfmerge", "archive"]
+ANY = "any"
 
 
 class PresetError(ValueError):
@@ -44,12 +46,17 @@ class Preset:
     after: AfterAction = field(default_factory=AfterAction)
     min_files: int = 1
     extensions: list[str] = field(default_factory=list)
+    favorite: bool = False
+
+    def accepts(self, category: str) -> bool:
+        return ANY in self.inputs or category in self.inputs
 
 
 @dataclass
 class Settings:
     max_jobs: int = 0
     notify_on_finish: bool = True
+    show_progress: bool = True
 
 
 @dataclass
@@ -83,7 +90,7 @@ def _parse_preset(d: dict) -> Preset:
     if not pid:
         raise PresetError("preset id is empty")
     inputs = _req(d, "inputs", list)
-    if not inputs or any(i not in CATEGORIES for i in inputs):
+    if not inputs or any(i not in CATEGORIES and i != ANY for i in inputs):
         raise PresetError(f"preset '{pid}' has invalid inputs")
     backend = _req(d, "backend", str)
     if backend not in BACKENDS:
@@ -125,6 +132,7 @@ def _parse_preset(d: dict) -> Preset:
         after=AfterAction(action=action, move_to=move_to),
         min_files=min_files,
         extensions=[e.lower() for e in extensions],
+        favorite=bool(d.get("favorite", False)),
     )
 
 
@@ -140,7 +148,8 @@ def parse(data: dict) -> Config:
     max_jobs = s.get("max_jobs", 0)
     if not isinstance(max_jobs, int) or max_jobs < 0:
         raise PresetError("max_jobs must be a whole number of 0 or more")
-    settings = Settings(max_jobs=max_jobs, notify_on_finish=bool(s.get("notify_on_finish", True)))
+    settings = Settings(max_jobs=max_jobs, notify_on_finish=bool(s.get("notify_on_finish", True)),
+                        show_progress=bool(s.get("show_progress", True)))
     items = [_parse_preset(p) for p in _req(data, "presets", list)]
     ids = [p.id for p in items]
     if len(ids) != len(set(ids)):
@@ -239,7 +248,7 @@ def matching_presets(cfg: Config, categories: set[Category], n_files: int = 1,
     suffixes = {s.lower() for s in suffixes or set()}
     out = []
     for p in cfg.presets:
-        if not p.enabled or not categories <= set(p.inputs) or n_files < p.min_files:
+        if not p.enabled or not all(p.accepts(c) for c in categories) or n_files < p.min_files:
             continue
         if p.extensions and not (suffixes and suffixes <= set(p.extensions)):
             continue
@@ -250,8 +259,10 @@ def matching_presets(cfg: Config, categories: set[Category], n_files: int = 1,
         out.append(p)
     # A preset made for these exact extensions replaces its built-in generic twin.
     specific = {(p.backend, p.output) for p in out if p.extensions}
-    return [p for p in out if p.extensions or (p.backend, p.output) not in specific
+    kept = [p for p in out if p.extensions or (p.backend, p.output) not in specific
             or not _is_builtin_plain(p)]
+    # Starred presets lead the ring; the rest keep the user's order.
+    return sorted(kept, key=lambda p: not p.favorite)
 
 
 _BUILTIN: Optional[dict] = None

@@ -12,7 +12,7 @@ from vert.i18n import _
 from vert.presets import Preset
 
 BINARIES = ("ffmpeg", "ffprobe", "magick", "soffice", "pdftoppm", "pdftotext", "pdfunite",
-            "gs", "pandoc")
+            "gs", "pandoc", "zip", "7z", "tar", "qpdf", "pdfseparate")
 
 INSTALL_HINT = {
     "ffmpeg": "ffmpeg-free",
@@ -24,6 +24,11 @@ INSTALL_HINT = {
     "pdfunite": "poppler-utils",
     "gs": "ghostscript",
     "pandoc": "pandoc-cli",
+    "zip": "zip",
+    "7z": "7zip",
+    "tar": "tar",
+    "qpdf": "qpdf",
+    "pdfseparate": "poppler-utils",
 }
 
 
@@ -132,6 +137,11 @@ def preset_available(preset: Preset, st: DepStatus) -> tuple[bool, Optional[str]
         return (True, None) if b.get("gs") else (False, _("Needs Ghostscript"))
     if preset.backend == "pdfmerge":
         return (True, None) if b.get("pdfunite") else (False, _("Needs poppler-utils"))
+    if preset.backend == "archive":
+        missing = [x for x in needed_binaries(preset) if not b.get(x)]
+        if missing:
+            return False, _("Needs {tools}").format(tools=", ".join(missing))
+        return True, None
     return False, _("Unknown converter")
 
 
@@ -158,6 +168,8 @@ def needed_binaries(preset: Preset) -> list[str]:
         return ["pdftotext"] if out == "txt" else ["gs"]
     if backend == "pdfmerge":
         return ["pdfunite"]
+    if backend == "archive":
+        return ["zip"] if out == "zip" else ["7z", "tar"]
     return []
 
 

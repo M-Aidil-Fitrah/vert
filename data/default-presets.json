@@ -32,6 +32,8 @@
     {"enabled": true, "options": {}, "id": "md-to-html", "name": "Markdown to HTML", "short": "HTML", "hint": "web page", "inputs": ["markdown"], "backend": "pandoc", "output": "html"},
     {"enabled": true, "options": {}, "id": "md-to-docx", "name": "Markdown to Word", "short": "DOCX", "hint": "Word", "inputs": ["markdown"], "backend": "pandoc", "output": "docx"},
     {"enabled": true, "options": {}, "id": "txt-to-pdf", "name": "Text to PDF", "short": "PDF", "hint": "document", "inputs": ["text"], "backend": "document", "output": "pdf"},
-    {"enabled": true, "options": {}, "id": "txt-to-docx", "name": "Text to Word", "short": "DOCX", "hint": "Word", "inputs": ["text"], "backend": "document", "output": "docx"}
+    {"enabled": true, "options": {}, "id": "txt-to-docx", "name": "Text to Word", "short": "DOCX", "hint": "Word", "inputs": ["text"], "backend": "document", "output": "docx"},
+    {"id": "compress-zip", "name": "Compress to ZIP", "short": "ZIP", "hint": "archive", "enabled": true, "inputs": ["any"], "backend": "archive", "output": "zip", "options": {}},
+    {"id": "extract-here", "name": "Extract here", "short": "Extract", "hint": "here", "enabled": true, "inputs": ["archive"], "backend": "archive", "output": "extract", "options": {}, "filename": "{name}"}
   ]
 }

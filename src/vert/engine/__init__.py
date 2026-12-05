@@ -3,7 +3,8 @@ from datetime import date
 from pathlib import Path
 
 from vert.deps import DepStatus
-from vert.engine import document, ffmpeg, image, pdftools
+from vert.engine import archive, document, ffmpeg, image, pdftools
+from vert.mime import archive_stem
 from vert.engine.job import Job
 from vert.naming import render_name, temp_path, unique_path
 from vert.presets import Preset
@@ -15,9 +16,19 @@ def _output_ext(preset: Preset, src: Path) -> str:
     return preset.output
 
 
+def _name_source(preset: Preset, src: Path) -> Path:
+    """Path whose stem is the name the user expects ({name} in templates)."""
+    if src.is_dir():
+        return Path(src.name + ".dir")
+    if preset.backend == "archive" and preset.output == "extract":
+        return Path(archive_stem(src) + ".dir")
+    return src
+
+
 def _final_path(preset: Preset, src: Path, today: date, reserved: set) -> Path:
     directory = Path(preset.output_dir).expanduser() if preset.output_dir else src.parent
-    name = render_name(preset.filename, src, _output_ext(preset, src), preset.id, today)
+    ext = "" if preset.output == "extract" else _output_ext(preset, src)
+    name = render_name(preset.filename, _name_source(preset, src), ext, preset.id, today)
     final = unique_path(directory, name, reserved)
     reserved.add(final)
     return final
@@ -26,6 +37,11 @@ def _final_path(preset: Preset, src: Path, today: date, reserved: set) -> Path:
 def plan_jobs(preset: Preset, files: list[Path], st: DepStatus, today: date) -> list[Job]:
     files = [Path(f).absolute() for f in files]
     reserved: set = set()
+    if preset.backend == "archive" and preset.output == "zip" and files:
+        final = _final_path(preset, files[0], today, reserved)
+        tmp = temp_path(final)
+        return [Job(preset, files, final, archive.build_zip(files, tmp), tmp, "tool",
+                    cwd=files[0].parent)]
     if preset.backend == "pdfmerge" and files:
         final = _final_path(preset, files[0], today, reserved)
         tmp = temp_path(final)
@@ -51,6 +67,9 @@ def plan_jobs(preset: Preset, files: list[Path], st: DepStatus, today: date) -> 
             else:
                 jobs.append(Job(preset, [src], final, document.build_pandoc(preset, src, tmp),
                                 tmp, "pandoc"))
+        elif preset.backend == "archive":
+            jobs.append(Job(preset, [src], final, archive.build_extract(src, tmp), tmp,
+                            "extract"))
         elif preset.backend == "pdftool":
             argv = (pdftools.build_text(src, tmp) if preset.output == "txt"
                     else pdftools.build_compress(src, tmp))

@@ -116,7 +116,7 @@ def test_matching_requires_all_categories():
     ids = [p.id for p in presets.matching_presets(cfg, {"audio", "video"})]
     assert "to-mp3" in ids
     assert "to-mp4" not in ids
-    assert presets.matching_presets(cfg, {"image", "video"}) == []
+    assert [p.id for p in presets.matching_presets(cfg, {"image", "video"})] == ["compress-zip"]
 
 
 def test_matching_skips_disabled_and_keeps_order():
@@ -221,3 +221,15 @@ def test_same_format_builtin_conversion_is_hidden():
     assert "to-webp" in mixed
     pdf = [p.id for p in presets.matching_presets(cfg, {"pdf"}, suffixes={".pdf"})]
     assert "compress-pdf" in pdf  # same format on purpose: custom file name
+
+
+def test_any_input_matches_everything():
+    cfg = presets.parse(_raw_config(_raw_preset(id="zip", inputs=["any"], backend="archive",
+                                                output="zip")))
+    for cats in ({"audio"}, {"folder", "other"}, {"image", "pdf"}):
+        assert [p.id for p in presets.matching_presets(cfg, cats)] == ["zip"]
+
+
+def test_favorites_come_first():
+    cfg = presets.parse(_raw_config(_raw_preset(id="a"), _raw_preset(id="b", favorite=True)))
+    assert [p.id for p in presets.matching_presets(cfg, {"audio"})] == ["b", "a"]

@@ -8,7 +8,7 @@ from vert.mime import CATEGORIES
 from vert.naming import render_name
 from vert.presets import AFTER_ACTIONS, Config, Preset, PresetError, load_defaults
 
-GROUPS = ("audio", "video", "image", "documents")
+GROUPS = ("audio", "video", "image", "documents", "files")
 
 _NEW = {
     "audio": dict(inputs=["audio", "video"], backend="ffmpeg", output="mp3",
@@ -21,7 +21,11 @@ _NEW = {
 
 def group_of(preset: Preset) -> str:
     first = preset.inputs[0]
-    return "documents" if first in ("office", "pdf", "markdown", "text") else first
+    if first in ("any", "archive", "folder", "other"):
+        return "files"
+    if first in ("office", "pdf", "markdown", "text", "csv"):
+        return "documents"
+    return first
 
 
 def grouped(cfg: Config) -> dict[str, list[Preset]]:

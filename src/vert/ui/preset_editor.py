@@ -20,16 +20,21 @@ ROTATIONS = ["0", "90", "180", "270"]
 CATEGORY_LABELS = {
     "audio": lambda: _("Audio"), "video": lambda: _("Video"), "image": lambda: _("Images"),
     "office": lambda: _("Office"), "pdf": lambda: "PDF",
-    "markdown": lambda: "Markdown", "text": lambda: _("Text"),
+    "markdown": lambda: "Markdown", "text": lambda: _("Text"), "csv": lambda: "CSV",
+    "archive": lambda: _("Archives"), "folder": lambda: _("Folders"),
+    "other": lambda: _("Other files"),
 }
 KIND_WORDS = {
     "audio": lambda: _("audio"), "video": lambda: _("video"), "image": lambda: _("image"),
     "office": lambda: _("office"), "pdf": lambda: "PDF",
-    "markdown": lambda: "Markdown", "text": lambda: _("text"),
+    "markdown": lambda: "Markdown", "text": lambda: _("text"), "csv": lambda: "CSV",
+    "archive": lambda: _("archive"), "folder": lambda: _("folder"),
+    "other": lambda: _("other"), "any": lambda: _("any"),
 }
 SAMPLE = {"audio": "meeting.m4a", "video": "holiday.mp4", "image": "photo.png",
           "office": "letter.docx", "pdf": "book.pdf", "markdown": "notes.md",
-          "text": "notes.txt"}
+          "text": "notes.txt", "csv": "data.csv", "archive": "backup.zip",
+          "folder": "Photos", "other": "file.bin", "any": "Photos"}
 
 
 def _join(words: list[str]) -> str:

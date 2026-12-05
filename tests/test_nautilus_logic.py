@@ -22,11 +22,16 @@ def test_jpg_shows(xdg, tools, tmp_path):
     assert nl.should_show([_file(tmp_path, "a.jpg")])
 
 
-def test_mixed_hidden(xdg, tools, tmp_path):
-    assert not nl.should_show([_file(tmp_path, "a.jpg"), _file(tmp_path, "b.mp4")])
+def test_mixed_offers_zip(xdg, tools, tmp_path, monkeypatch):
+    assert nl.should_show([_file(tmp_path, "a.jpg"), _file(tmp_path, "b.mp4")])
 
 
-def test_folder_hidden(xdg, tools, tmp_path):
+def test_nothing_matching_hides_menu(xdg, tools, tmp_path, monkeypatch):
+    monkeypatch.setattr(nl.pick, "candidates", lambda paths: [])
+    assert not nl.should_show([_file(tmp_path, "a.jpg")])
+
+
+def _old_folder_hidden(xdg, tools, tmp_path):
     (tmp_path / "dir.jpg").mkdir()
     assert not nl.should_show([tmp_path / "dir.jpg"])
 
@@ -49,3 +54,8 @@ def test_corrupt_presets_do_not_raise(xdg, tools, tmp_path, monkeypatch):
 def test_pick_command(tmp_path):
     cmd = nl.pick_command([tmp_path / "-a.jpg"])
     assert cmd[-3:] == ["pick", "--", str(tmp_path / "-a.jpg")]
+
+
+def test_folder_now_shows_zip(xdg, tools, tmp_path):
+    (tmp_path / "dir.jpg").mkdir()
+    assert nl.should_show([tmp_path / "dir.jpg"])
