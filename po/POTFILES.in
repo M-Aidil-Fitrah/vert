@@ -6,3 +6,11 @@ src/vert/presets.py
 src/vert/engine/runner.py
 src/vert/ui/donut.py
 src/vert/i18n_defaults.py
+nautilus/vert_nautilus.py.in
+src/vert/ui/progress_text.py
+src/vert/ui/progress_window.py
+src/vert/ui/sidebar.py
+src/vert/ui/preset_editor.py
+src/vert/ui/general_page.py
+src/vert/ui/settings_window.py
+src/vert/preset_ops.py
