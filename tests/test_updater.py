@@ -131,11 +131,10 @@ def test_no_update_when_current_is_newest(monkeypatch, tmp_path):
 @pytest.mark.skipif(shutil.which("meson") is None, reason="meson missing")
 def test_install_downloads_builds_and_installs(monkeypatch, tmp_path):
     # A fake release v0.4.99 made from this source tree.
+    # Copy the source tree (no git needed: CI checkouts may refuse git commands).
     src = tmp_path / "vert-0.4.99"
-    subprocess.run(["git", "-C", str(REPO), "archive", "--prefix=vert-0.4.99/", "-o",
-                    str(tmp_path / "plain.tar"), "HEAD"], check=True)
-    with tarfile.open(tmp_path / "plain.tar") as t:
-        t.extractall(tmp_path, filter="data")
+    shutil.copytree(REPO, src, ignore=shutil.ignore_patterns(
+        ".git", "build", "__pycache__", ".pytest_cache", ".superpowers", "docs", "*.pyc"))
     meson = src / "meson.build"
     text = meson.read_text()
     meson.write_text(text.replace(text[text.index("version: '"):].split(",")[0],
