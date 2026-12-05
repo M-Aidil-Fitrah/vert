@@ -21,6 +21,7 @@ if _build is not None:
     PKGDATADIR = Path(_build.PKGDATADIR)
     LOCALEDIR = Path(_build.LOCALEDIR)
     BINDIR = Path(_build.BINDIR)
+    PREFIX = Path(_build.PREFIX)
     DATADIR = PKGDATADIR
 else:
     _match = re.search(r"version:\s*'([^']+)'", (_REPO / "meson.build").read_text())
@@ -28,6 +29,7 @@ else:
     PKGDATADIR = _REPO / "src"
     LOCALEDIR = _REPO / "build" / "po"
     BINDIR = _REPO / "build" / "src"
+    PREFIX = None  # running from a checkout: nothing to update
     DATADIR = _REPO / "data"
 
 

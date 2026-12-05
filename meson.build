@@ -21,7 +21,10 @@ conf.set('APP_ID', app_id)
 conf.set('PKGDATADIR', pkgdatadir)
 conf.set('LOCALEDIR', localedir)
 conf.set('BINDIR', bindir)
+conf.set('PREFIX', prefix)
 conf.set('PYTHON', python.full_path())
+
+install_data('CHANGELOG.md', install_dir: pkgdatadir)
 
 subdir('data')
 subdir('src')
