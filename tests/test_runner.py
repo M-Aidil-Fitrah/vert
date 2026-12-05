@@ -196,3 +196,26 @@ def test_percent_d_in_name_converts(tmp_path):
     assert states[0].status == "done"
     assert states[0].outputs == [tmp_path / "sale 50%d.jpg"]
     assert not _leftovers(tmp_path)
+
+
+def test_then_steps_run_in_order(tmp_path):
+    src = tmp_path / "a.txt"
+    src.write_text("one\n")
+    tmp = tmp_path / ".vert-tmp-x.txt"
+    job = Job(preset_by_id("to-mp3"), [src], tmp_path / "b.txt",
+              ["cp", str(src), str(tmp)], tmp, "tool",
+              then=[["sh", "-c", f"echo two >> '{tmp}'"]])
+    states, _ = _run([job])
+    assert states[0].status == "done"
+    assert (tmp_path / "b.txt").read_text() == "one\ntwo\n"
+
+
+def test_failing_then_step_fails_job_and_cleans(tmp_path):
+    src = tmp_path / "a.txt"
+    src.write_text("one\n")
+    tmp = tmp_path / ".vert-tmp-y.txt"
+    job = Job(preset_by_id("to-mp3"), [src], tmp_path / "b.txt",
+              ["cp", str(src), str(tmp)], tmp, "tool", then=[["false"]])
+    states, _ = _run([job])
+    assert states[0].status == "failed"
+    assert not tmp.exists() and not (tmp_path / "b.txt").exists()

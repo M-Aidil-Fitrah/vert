@@ -11,7 +11,7 @@ from typing import Callable, Literal, Optional
 
 from vert.engine import actions
 from vert.engine.ffmpeg import VIDEO_OUTPUTS
-from vert.engine.job import Job
+from vert.engine.job import DIR_KINDS, Job
 from vert.i18n import _
 from vert.naming import unique_path
 
@@ -204,12 +204,17 @@ class Runner:
 
     def _execute(self, index: int, job: Job, state: JobState) -> None:
         job.final.parent.mkdir(parents=True, exist_ok=True)
-        if job.kind in ("document", "pdf"):
+        if job.kind in DIR_KINDS:
             job.tmp.mkdir()
+        for step, argv in enumerate([job.argv, *job.then]):
+            self._run_step(index, job, state, argv, track_progress=step == 0)
+
+    def _run_step(self, index: int, job: Job, state: JobState, argv: list[str],
+                  track_progress: bool) -> None:
         with self._cond:
             if self._cancelled:
                 raise _Cancelled
-            proc = subprocess.Popen(job.argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                     stdin=subprocess.DEVNULL, text=True, errors="replace",
                                     start_new_session=True)
             self._running[index] = proc
@@ -218,7 +223,8 @@ class Runner:
                                   daemon=True)
         reader.start()
         for line in proc.stdout:
-            if job.kind == "ffmpeg" and job.duration_s and line.startswith("out_time_us="):
+            if (track_progress and job.kind == "ffmpeg" and job.duration_s
+                    and line.startswith("out_time_us=")):
                 try:
                     seconds = int(line.split("=", 1)[1]) / 1_000_000
                 except ValueError:
@@ -227,7 +233,7 @@ class Runner:
                 self._emit(index)
         code = proc.wait()
         reader.join()
-        state.log = "".join(err_chunks)
+        state.log += "".join(err_chunks)
         if self._cancelled:
             raise _Cancelled
         if code != 0:
@@ -242,9 +248,9 @@ class Runner:
             return outputs
         produced = job.tmp
         if job.kind == "document":
-            produced = job.tmp / f"{job.inputs[0].stem}.pdf"
+            produced = job.tmp / f"{job.inputs[0].stem}{job.final.suffix}"
             if not produced.exists():
-                raise RuntimeError(_("LibreOffice did not produce a PDF"))
+                raise RuntimeError(_("LibreOffice did not produce the file"))
         target = _move_no_clobber(produced, job.final)
         if job.kind == "document":
             _remove(job.tmp)

@@ -1,11 +1,14 @@
 """A single conversion unit."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal, Optional
 
 from vert.presets import Preset
 
-Kind = Literal["ffmpeg", "image", "document", "pdf", "img2pdf"]
+Kind = Literal["ffmpeg", "image", "document", "pdf", "img2pdf", "pandoc", "tool"]
+
+# Kinds whose temporary path is a folder the tools write into.
+DIR_KINDS = ("document", "pdf")
 
 
 @dataclass
@@ -17,3 +20,4 @@ class Job:
     tmp: Path
     kind: Kind
     duration_s: Optional[float] = None
+    then: list[list[str]] = field(default_factory=list)  # further steps, run in order
