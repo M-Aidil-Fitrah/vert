@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Vert
+Comment=Convert files from the Files context menu
+Comment[id]=Konversi file langsung dari menu klik kanan Files
+Exec=vert
+Icon=io.github.M_Aidil_Fitrah.Vert
+Terminal=false
+Type=Application
+Categories=Utility;GTK;GNOME;
+Keywords=convert;converter;mp3;mp4;pdf;png;jpg;webp;
+StartupNotify=true

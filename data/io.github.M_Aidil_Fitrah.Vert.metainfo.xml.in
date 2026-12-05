@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.M_Aidil_Fitrah.Vert</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Vert</name>
+  <summary>Convert files from the Files context menu</summary>
+  <developer id="io.github.m_aidil_fitrah">
+    <name>Muhammad Aidil Fitrah</name>
+  </developer>
+  <description>
+    <p>
+      Vert adds a Convert with Vert item to the GNOME Files context menu. Choose it and a
+      ring of formats opens at your pointer: pick one and the conversion runs in the
+      background with a small progress window.
+    </p>
+    <p>
+      Presets cover audio, video, images, office documents and PDF files, and can be
+      tuned in the Settings app.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.M_Aidil_Fitrah.Vert.desktop</launchable>
+  <url type="homepage">https://github.com/M-Aidil-Fitrah/vert</url>
+  <url type="bugtracker">https://github.com/M-Aidil-Fitrah/vert/issues</url>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="2026-12-05"/>
+  </releases>
+</component>
