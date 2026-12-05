@@ -188,6 +188,8 @@ window.vert-window switch:checked { background-color: @vert_emerald; }
 
 /* ---- progress ---- */
 .vert-job { padding: 9px 12px; }
+.vert-job.vert-row-sep { border-top: 1px solid rgba(255, 255, 255, 0.05); }
+.vert-job label { transition: color 150ms ease-out; }
 .vert-job progressbar trough {
   min-height: 3px;
   border-radius: 2px;

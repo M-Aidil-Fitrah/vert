@@ -67,6 +67,25 @@ def _convert_headless(cfg, jobs) -> int:
     return 1 if failed else 0
 
 
+def _convert_ui(cfg, jobs) -> int:
+    import gi
+    gi.require_version("Adw", "1")
+    from gi.repository import Adw, Gio
+
+    from vert.ui import theme
+
+    app = Adw.Application(application_id=config.APP_ID + ".Converter",
+                          flags=Gio.ApplicationFlags.NON_UNIQUE)
+
+    def activate(application):
+        from vert.ui.progress_window import ProgressWindow
+        theme.apply()
+        ProgressWindow(application, jobs, cfg.settings).present()
+
+    app.connect("activate", activate)
+    return app.run([])
+
+
 def _pick(files: list[str]) -> int:
     from pathlib import Path
 
@@ -111,6 +130,7 @@ def main(argv: list[str]) -> int:
         cfg, jobs = prepared
         if args.no_ui:
             return _convert_headless(cfg, jobs)
+        return _convert_ui(cfg, jobs)
     if args.command == "pick":
         return _pick(args.files)
     return _fail("this command is not available yet")
