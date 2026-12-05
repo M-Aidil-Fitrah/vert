@@ -1,0 +1,29 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: registry.fedoraproject.org/fedora:44
+    steps:
+      - name: Install dependencies
+        run: >
+          dnf -y install git python3 python3-pytest python3-gobject gtk4 libadwaita
+          ImageMagick ffmpeg-free poppler-utils ghostscript pandoc-cli python3-img2pdf
+          libreoffice-writer libreoffice-calc libreoffice-impress
+          zip 7zip tar qpdf file meson ninja-build gettext appstream desktop-file-utils
+          xorg-x11-server-Xvfb xorg-x11-xauth
+
+      - uses: actions/checkout@v4
+
+      - name: Unit and conversion tests
+        run: xvfb-run -a pytest -ra
+
+      - name: Desktop file and metadata checks
+        run: |
+          meson setup build
+          meson compile -C build
+          meson test -C build --print-errorlogs

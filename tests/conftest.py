@@ -37,3 +37,13 @@ def ffprobe_codec(path: Path) -> str:
 def preset_by_id(pid: str):
     from vert import presets
     return next(p for p in presets.load_defaults().presets if p.id == pid)
+
+
+def h264_args() -> list[str]:
+    """Video encoder arguments that work with the ffmpeg at hand (CI has ffmpeg-free)."""
+    out = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True,
+                         text=True).stdout if shutil.which("ffmpeg") else ""
+    for enc in ("libx264", "libopenh264"):
+        if enc in out.split():
+            return ["-c:v", enc, "-pix_fmt", "yuv420p"]
+    return ["-c:v", "mpeg4"]

@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from conftest import h264_args
 from vert import deps, main, presets
 
 
@@ -21,8 +22,7 @@ def _sample(category: str, folder: Path) -> Path:
             path = folder / "liburan.mp4"
             _run(["ffmpeg", "-nostdin", "-y", "-f", "lavfi", "-i",
                   "testsrc=duration=1:size=320x240:rate=10", "-f", "lavfi", "-i", "sine=d=1",
-                  "-shortest", "-c:v", "libx264", "-c:a", "aac", "-pix_fmt", "yuv420p",
-                  str(path)])
+                  "-shortest", *h264_args(), "-c:a", "aac", str(path)])
         return path
     if category == "any":
         album = folder / "Album Liburan"

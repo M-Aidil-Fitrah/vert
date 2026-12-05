@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import make_wav, needs_ffmpeg, needs_magick
+from conftest import h264_args, make_wav, needs_ffmpeg, needs_magick
 from vert import deps, engine, presets
 from vert.engine import document, ffmpeg, pdftools
 from vert.engine.runner import Runner
@@ -172,7 +172,7 @@ def test_remove_audio_real(tmp_path):
     src = tmp_path / "v.mp4"
     subprocess.run(["ffmpeg", "-loglevel", "error", "-nostdin", "-y", "-f", "lavfi", "-i",
                     "testsrc=duration=1:size=160x120:rate=10", "-f", "lavfi", "-i", "sine=d=1",
-                    "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(src)], check=True)
+                    "-shortest", *h264_args(), str(src)], check=True)
     p = _p(inputs=["video"], backend="ffmpeg", output="same", options={"remove_audio": True})
     [st] = _run(engine.plan_jobs(p, [src], _status(), TODAY))
     out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type",
