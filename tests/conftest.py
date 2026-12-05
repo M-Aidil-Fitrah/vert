@@ -1,11 +1,14 @@
 import pytest
 
 
-@pytest.fixture
+@pytest.fixture(autouse=True)
 def xdg(tmp_path, monkeypatch):
-    """Point XDG config/cache dirs at a temporary location."""
+    """Point every XDG dir at a temporary location, for every test, so the
+    suite never touches the real config, cache, history or install."""
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
     return tmp_path
 
 

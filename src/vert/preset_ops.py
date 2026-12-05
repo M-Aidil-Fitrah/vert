@@ -1,5 +1,6 @@
 """Editing operations on presets used by the Settings app (no GTK)."""
 import copy
+import json
 from datetime import date
 from pathlib import Path
 
@@ -136,3 +137,26 @@ def new_preset(cfg: Config, group: str) -> Preset:
     members = [k for k, q in enumerate(cfg.presets) if group_of(q) == group]
     cfg.presets.insert(members[-1] + 1 if members else len(cfg.presets), p)
     return p
+
+
+def export_presets(cfg: Config) -> str:
+    from vert.presets import to_dict
+    return json.dumps(to_dict(cfg), indent=2, ensure_ascii=False) + "\n"
+
+
+def import_presets(cfg: Config, text: str) -> list[str]:
+    """Add presets from an exported file. Existing presets are never replaced:
+    an id already in use gets an "-imported" suffix. Returns the new ids."""
+    from vert.presets import parse
+    try:
+        data = json.loads(text)
+    except ValueError as exc:
+        raise PresetError(_("This is not a Vert presets file")) from exc
+    incoming = parse(data).presets
+    added = []
+    for p in incoming:
+        if any(q.id == p.id for q in cfg.presets):
+            p.id = _free_id(cfg, f"{p.id}-imported")
+        cfg.presets.append(p)
+        added.append(p.id)
+    return added

@@ -110,3 +110,28 @@ def test_text_kinds_group_as_documents():
         {"id": "m", "name": "M", "inputs": ["markdown"], "backend": "pandoc", "output": "html"}]}
     ).presets[0]
     assert ops.group_of(p) == "documents"
+
+
+def test_export_import_roundtrip_never_overwrites(cfg):
+    text = ops.export_presets(cfg)
+    assert '"presets"' in text
+    before = [p.id for p in cfg.presets]
+    added = ops.import_presets(cfg, text)
+    assert len(added) == len(before)
+    assert all(a.endswith("-imported") or "-imported-" in a for a in added)
+    assert [p.id for p in cfg.presets][:len(before)] == before
+
+
+def test_import_new_ids_kept(cfg):
+    other = presets.parse({"version": 1, "settings": {}, "presets": [
+        {"id": "teman-mp3", "name": "Teman MP3", "inputs": ["audio"], "backend": "ffmpeg",
+         "output": "mp3"}]})
+    added = ops.import_presets(cfg, ops.export_presets(other))
+    assert added == ["teman-mp3"]
+
+
+def test_import_rejects_invalid(cfg):
+    with pytest.raises(presets.PresetError):
+        ops.import_presets(cfg, '{"version": 1, "presets": [{"id": "x"}]}')
+    with pytest.raises(presets.PresetError):
+        ops.import_presets(cfg, "not json")
