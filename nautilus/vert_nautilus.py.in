@@ -1,0 +1,65 @@
+"""Vert entry in the GNOME Files (Nautilus) context menu.
+
+This file only reads the selection and starts `vert pick`; all conversion
+work happens in a separate process so Nautilus is never blocked.
+"""
+import logging
+import subprocess
+import sys
+from pathlib import Path
+
+from gi.repository import GObject, Nautilus
+
+sys.path.insert(0, "@PKGDATADIR@")
+
+try:
+    from vert import config, nautilus_logic  # noqa: E402
+    from vert.i18n import _  # noqa: E402
+except Exception:  # Vert is broken or half-installed: stay out of the way
+    nautilus_logic = None
+
+_log_ready = False
+
+
+def _setup_log():
+    global _log_ready
+    if _log_ready or nautilus_logic is None:
+        return
+    try:
+        path = config.cache_dir() / "nautilus.log"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        handler = logging.FileHandler(path)
+        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+        logging.getLogger("vert").addHandler(handler)
+    except OSError:
+        pass
+    _log_ready = True
+
+
+class VertExtension(GObject.GObject, Nautilus.MenuProvider):
+    def get_file_items(self, files):
+        if nautilus_logic is None:
+            return []
+        try:
+            _setup_log()
+            paths = []
+            for f in files:
+                location = f.get_location()
+                local = location.get_path() if location is not None else None
+                paths.append(Path(local) if local else None)
+            if not nautilus_logic.should_show(paths):
+                return []
+            item = Nautilus.MenuItem(name="Vert::convert", label=_("Convert with Vert"))
+            item.connect("activate", self._activate, paths)
+            return [item]
+        except Exception:
+            logging.getLogger("vert.nautilus").exception("menu failed")
+            return []
+
+    def _activate(self, _item, paths):
+        try:
+            subprocess.Popen(nautilus_logic.pick_command(paths), start_new_session=True,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL)
+        except Exception:
+            logging.getLogger("vert.nautilus").exception("could not start vert pick")

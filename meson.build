@@ -26,3 +26,11 @@ conf.set('PYTHON', python.full_path())
 subdir('data')
 subdir('src')
 subdir('po')
+
+configure_file(
+  input: 'nautilus/vert_nautilus.py.in',
+  output: 'vert_nautilus.py',
+  configuration: conf,
+  install: true,
+  install_dir: datadir / 'nautilus-python' / 'extensions',
+)
