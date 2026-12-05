@@ -1,0 +1,200 @@
+/* Vert visual style. Dark, quiet glass; emerald only for interaction. */
+
+@define-color vert_bg #262624;
+@define-color vert_deep #1f1e1d;
+@define-color vert_text #ebe8e1;
+@define-color vert_dim #a29e95;
+@define-color vert_faint #6f6c66;
+@define-color vert_emerald #2e9a70;
+@define-color vert_emerald_hover #35ad7e;
+@define-color vert_emerald_text #4cc795;
+@define-color vert_danger #e07a6a;
+
+/* libadwaita accent follows the brand */
+@define-color accent_bg_color @vert_emerald;
+@define-color accent_color @vert_emerald_text;
+@define-color accent_fg_color #ffffff;
+
+window.vert-window {
+  background-color: @vert_bg;
+  color: @vert_text;
+  font-size: 0.92em;
+}
+
+window.vert-window headerbar {
+  min-height: 38px;
+  background-color: @vert_bg;
+  box-shadow: inset 0 -1px rgba(255, 255, 255, 0.05);
+}
+
+.vert-wordmark { opacity: 0.92; }
+
+/* ---- sidebar tree ---- */
+.vert-sidebar {
+  background-color: rgba(20, 20, 19, 0.55);
+  border-right: 1px solid rgba(255, 255, 255, 0.05);
+  padding: 8px 6px;
+}
+
+.vert-cat,
+.vert-item {
+  min-height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: @vert_dim;
+}
+.vert-cat { min-height: 28px; }
+.vert-cat:hover,
+.vert-item:hover {
+  background-color: rgba(46, 154, 112, 0.10);
+  color: @vert_text;
+}
+.vert-cat.expanded { color: @vert_text; }
+.vert-item.selected {
+  background-color: rgba(46, 154, 112, 0.20);
+  box-shadow: inset 0 0 0 1px rgba(76, 199, 149, 0.30);
+  color: @vert_text;
+}
+.vert-item.disabled { color: @vert_faint; }
+.vert-kids {
+  margin-left: 15px;
+  padding-left: 8px;
+  border-left: 1px solid rgba(255, 255, 255, 0.07);
+}
+.vert-count,
+.vert-ext { color: @vert_faint; font-size: 0.88em; }
+
+/* ---- glass panels ---- */
+.vert-glass {
+  background-color: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-top-color: rgba(255, 255, 255, 0.10);
+  border-radius: 10px;
+}
+.vert-row {
+  min-height: 42px;
+  padding: 8px 12px;
+}
+.vert-row + .vert-row,
+.vert-glass > .vert-row:not(:first-child) {
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+.vert-section {
+  color: @vert_dim;
+  font-weight: 600;
+  font-size: 0.96em;
+  margin: 0 0 6px 2px;
+}
+.vert-title { font-size: 1.52em; font-weight: 700; }
+.vert-subtitle,
+.vert-dim { color: @vert_dim; }
+.vert-faint { color: @vert_faint; font-size: 0.92em; }
+
+/* ---- controls ---- */
+window.vert-window button {
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: 7px;
+  background-color: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.06);
+  color: @vert_text;
+}
+window.vert-window button:hover {
+  background-color: rgba(46, 154, 112, 0.18);
+  color: @vert_emerald_text;
+}
+window.vert-window button.flat { background-color: transparent; box-shadow: none; }
+window.vert-window button.flat:hover { background-color: rgba(46, 154, 112, 0.14); }
+
+window.vert-window button.vert-primary {
+  background-color: @vert_emerald;
+  box-shadow: none;
+  color: #f3fbf7;
+  font-weight: 600;
+}
+window.vert-window button.vert-primary:hover {
+  background-color: @vert_emerald_hover;
+  color: #ffffff;
+}
+
+.vert-chip {
+  min-height: 24px;
+  padding: 0 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: transparent;
+  color: @vert_dim;
+}
+.vert-chip:hover { border-color: rgba(76, 199, 149, 0.35); color: @vert_text; }
+.vert-chip.on {
+  border-color: rgba(76, 199, 149, 0.45);
+  background-color: rgba(46, 154, 112, 0.16);
+  color: @vert_text;
+}
+
+.vert-seg {
+  padding: 2px;
+  border-radius: 8px;
+  background-color: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+window.vert-window .vert-seg button {
+  min-height: 24px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background-color: transparent;
+  box-shadow: none;
+  color: @vert_dim;
+}
+window.vert-window .vert-seg button:hover { color: @vert_emerald_text; }
+window.vert-window .vert-seg button:checked {
+  background-color: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.07);
+  color: @vert_text;
+}
+
+window.vert-window entry,
+window.vert-window spinbutton,
+window.vert-window dropdown > button {
+  min-height: 28px;
+  border-radius: 7px;
+  background-color: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  color: @vert_text;
+}
+
+window.vert-window switch {
+  border-radius: 10px;
+  background-color: rgba(255, 255, 255, 0.12);
+}
+window.vert-window switch:checked { background-color: @vert_emerald; }
+
+/* ---- progress ---- */
+.vert-job { padding: 9px 12px; }
+.vert-job progressbar trough {
+  min-height: 3px;
+  border-radius: 2px;
+  background-color: rgba(255, 255, 255, 0.08);
+}
+.vert-job progressbar progress {
+  min-height: 3px;
+  border-radius: 2px;
+  background-color: @vert_emerald;
+}
+.vert-done { color: @vert_emerald_text; }
+.vert-danger { color: @vert_danger; }
+.vert-log { font-family: monospace; font-size: 0.9em; color: @vert_dim; }
+
+/* ---- scrollbars ---- */
+window.vert-window scrollbar slider {
+  min-width: 4px;
+  min-height: 4px;
+  border-radius: 4px;
+  background-color: rgba(235, 232, 225, 0.14);
+}
+window.vert-window scrollbar slider:hover { background-color: rgba(235, 232, 225, 0.26); }
+window.vert-window scrollbar { background-color: transparent; }
+
+/* ---- donut overlay ---- */
+window.vert-overlay,
+window.vert-overlay > * { background: none; background-color: transparent; }

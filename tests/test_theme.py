@@ -1,0 +1,30 @@
+import pytest
+
+from vert import config
+from vert.ui import icons
+
+
+def test_category_icons():
+    assert icons.category_icon("audio") == "audio-x-generic-symbolic"
+    assert icons.category_icon("video") == "video-x-generic-symbolic"
+    assert icons.category_icon("image") == "image-x-generic-symbolic"
+    assert icons.category_icon("office") == "x-office-document-symbolic"
+    assert icons.category_icon("pdf") == "x-office-document-symbolic"
+
+
+def test_stylesheet_parses_without_errors():
+    gi = pytest.importorskip("gi")
+    gi.require_version("Gtk", "4.0")
+    from gi.repository import Gtk
+
+    errors = []
+    provider = Gtk.CssProvider()
+    provider.connect("parsing-error", lambda _p, _s, err: errors.append(err.message))
+    provider.load_from_path(str(config.DATADIR / "style.css"))
+    assert errors == []
+
+
+def test_stylesheet_uses_only_design_accent():
+    css = (config.DATADIR / "style.css").read_text()
+    assert "#2e9a70" in css
+    assert "gradient" not in css
