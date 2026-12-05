@@ -25,11 +25,23 @@ def apply(display: Gdk.Display | None = None) -> None:
     _applied = True
 
 
-def wordmark(height: int = 12) -> Gtk.Picture:
-    pic = Gtk.Picture.new_for_filename(str(config.DATADIR / "logo" / "vert-wordmark.png"))
-    pic.set_content_fit(Gtk.ContentFit.CONTAIN)
-    pic.set_can_shrink(True)
-    pic.set_size_request(round(height * 978 / 345), height)
-    pic.add_css_class("vert-wordmark")
-    pic.set_alternative_text("Vert")
-    return pic
+def wordmark(height: int = 12) -> Gtk.Widget:
+    """The white "Vert" wordmark drawn at a fixed height, sharp on HiDPI."""
+    import cairo
+
+    surface = cairo.ImageSurface.create_from_png(
+        str(config.DATADIR / "logo" / "vert-wordmark.png"))
+    scale = height / surface.get_height()
+    width = round(surface.get_width() * scale)
+
+    def draw(_area, cr, _w, _h):
+        cr.scale(scale, scale)
+        cr.set_source_surface(surface, 0, 0)
+        cr.get_source().set_filter(cairo.FILTER_GOOD)
+        cr.paint_with_alpha(0.92)
+
+    area = Gtk.DrawingArea(content_width=width, content_height=height,
+                           valign=Gtk.Align.CENTER)
+    area.set_draw_func(draw)
+    area.update_property([Gtk.AccessibleProperty.LABEL], ["Vert"])
+    return area
