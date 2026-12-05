@@ -207,6 +207,30 @@ def _run(argv: list[str], log: Callable[[str], None], cwd: Optional[Path] = None
         raise UpdateError(_("{step} failed").format(step=" ".join(argv[:2])), changed=changed)
 
 
+def _meson_install(work: Path, log: Callable[[str], None]) -> None:
+    _run(["meson", "install", "-C", str(work / "build")], log, changed=True)
+
+
+def _install_into(prefix: Path, work: Path, log: Callable[[str], None]) -> None:
+    """Install over the old version, swapping Vert's own package folder so files
+    the new version dropped disappear, and the old ones come back on failure."""
+    log(_("Installing…"))
+    pkg = prefix / "share" / "vert" / "vert"
+    backup = None
+    if pkg.is_dir():
+        backup = pkg.with_name(f"vert.old-{int(time.time())}")
+        os.rename(pkg, backup)
+    try:
+        _meson_install(work, log)
+    except BaseException:
+        if backup is not None:
+            shutil.rmtree(pkg, ignore_errors=True)
+            os.rename(backup, pkg)
+        raise
+    if backup is not None:
+        shutil.rmtree(backup, ignore_errors=True)
+
+
 def install(version: str, prefix: Path, log: Callable[[str], None]) -> None:
     """Download, build and install `version` into `prefix`. Raises UpdateError."""
     if parse_version(version) is None:
@@ -224,8 +248,7 @@ def install(version: str, prefix: Path, log: Callable[[str], None]) -> None:
         log(_("Building…"))
         _run(["meson", "setup", str(work / "build"), f"--prefix={prefix}"], log, cwd=source)
         _run(["meson", "compile", "-C", str(work / "build")], log)
-        log(_("Installing…"))
-        _run(["meson", "install", "-C", str(work / "build")], log, changed=True)
+        _install_into(Path(prefix), work, log)
     for argv in (["gtk-update-icon-cache", "-q", "-f", "-t",
                   str(prefix / "share" / "icons" / "hicolor")],
                  ["update-desktop-database", "-q", str(prefix / "share" / "applications")]):
