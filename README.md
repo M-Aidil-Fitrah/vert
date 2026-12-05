@@ -1,16 +1,49 @@
-# Vert
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/vert-wordmark-light.png">
+    <img src=".github/assets/vert-wordmark-dark.png" alt="Vert" width="220">
+  </picture>
+</p>
 
-Vert converts files straight from the GNOME Files context menu. Right-click a
-file, choose **Convert with Vert**, and pick a format from the ring menu that
-opens at your pointer. A small settings app lets you create and tune the
-presets behind each format.
+<p align="center">Convert files straight from the GNOME Files context menu.</p>
 
-- Audio: MP3, AAC, OGG, FLAC, WAV (also from video)
-- Video: MP4, WebM, MKV, GIF, smaller MP4
-- Images: JPG, PNG, WebP, ICO, shrink by half, images to PDF
-- Documents: Office files to PDF, PDF pages to PNG
+---
 
-Originals are never overwritten or deleted permanently.
+Vert is a file converter for Fedora with GNOME. Right-click one or more files in
+Files, choose **Convert with Vert**, and a ring of formats opens right at your
+pointer. Pick one and Vert converts in the background, with a small progress
+window and a notification when it is done. A dark settings app lets you tune
+every preset: quality, output names, where results go and what happens to the
+original.
+
+It only shows formats that fit the files you selected, never overwrites an
+existing file, and never deletes an original permanently.
+
+## What it converts
+
+| From | To |
+|---|---|
+| Audio | MP3, AAC (m4a), OGG, FLAC, WAV |
+| Video | MP4, WebM, MKV, GIF, smaller MP4, MP3 and other audio formats |
+| Images (JPG, PNG, WebP, HEIC, GIF, …) | JPG, PNG, WebP, ICO, half size, PDF |
+| Office documents (DOCX, ODT, PPTX, XLSX, …) | PDF |
+| PDF | PNG, one image per page |
+
+## How it works
+
+```mermaid
+flowchart LR
+    A["Right-click files<br/>in GNOME Files"] --> B["Convert with Vert"]
+    B --> C{"Format ring<br/>at the pointer"}
+    C -- "Esc / click away" --> X["Closed, nothing changes"]
+    C -- "pick a format" --> D["Conversion jobs<br/>run in parallel"]
+    D --> E["ffmpeg · ImageMagick<br/>LibreOffice · poppler · img2pdf"]
+    E --> F["New file next to the original<br/>name (1).ext if taken"]
+    D --> G["Progress window<br/>and notification"]
+    S["Vert settings app"] -- "edit presets" --> P[("~/.config/vert<br/>presets.json")]
+    P -. "which formats appear" .-> C
+    P -. "quality, names, after-actions" .-> D
+```
 
 ## Requirements
 
@@ -40,7 +73,7 @@ cd vert
 ```
 
 Vert installs into `~/.local`. Restart Files afterwards (`nautilus -q`) so the
-menu item appears. Open **Vert** from the app grid to edit presets.
+menu item appears, then open **Vert** from the app grid to edit presets.
 
 ## Uninstall
 
@@ -53,8 +86,8 @@ Your presets in `~/.config/vert` are kept.
 ## Development
 
 ```bash
-pytest                      # unit and conversion tests
-meson setup build && meson test -C build   # desktop file and metadata checks
+pytest                                      # unit and real conversion tests
+meson setup build && meson test -C build    # desktop file and metadata checks
 ```
 
 ### Manual checks before a release
@@ -62,7 +95,7 @@ meson setup build && meson test -C build   # desktop file and metadata checks
 1. Right-click a `.jpg` in Files: **Convert with Vert** appears; on a folder or a
    `.txt` it does not.
 2. The ring opens at the pointer with the desktop visible behind it; hover turns
-   a segment green; Esc closes it.
+   a segment green; Esc or switching windows closes it.
 3. Pick PNG: the progress window shows the file, then closes by itself.
 4. Convert three audio files plus one broken file: three finish, one shows an
    error with **Show log**, the window stays open.
