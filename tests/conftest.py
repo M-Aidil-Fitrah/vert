@@ -43,7 +43,8 @@ def h264_args() -> list[str]:
     """Video encoder arguments that work with the ffmpeg at hand (CI has ffmpeg-free)."""
     out = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True,
                          text=True).stdout if shutil.which("ffmpeg") else ""
+    from vert.deps import _encoder_works
     for enc in ("libx264", "libopenh264"):
-        if enc in out.split():
+        if enc in out.split() and _encoder_works(enc):
             return ["-c:v", enc, "-pix_fmt", "yuv420p"]
     return ["-c:v", "mpeg4"]

@@ -17,6 +17,7 @@ _NEW = {
     "video": dict(inputs=["video"], backend="ffmpeg", output="mp4", options={"video_crf": 23}),
     "image": dict(inputs=["image"], backend="image", output="jpg", options={"quality": 85}),
     "documents": dict(inputs=["office"], backend="document", output="pdf", options={}),
+    "files": dict(inputs=["any"], backend="archive", output="zip", options={}),
 }
 
 
@@ -47,7 +48,7 @@ def apply_field(preset: Preset, field: str, value) -> Preset:
     elif field == "favorite":
         p.favorite = bool(value)
     elif field == "inputs":
-        value = [v for v in value if v in CATEGORIES]
+        value = [v for v in value if v in CATEGORIES or v == "any"]
         if not value:
             raise PresetError(_("A preset needs at least one file type"))
         p.inputs = value

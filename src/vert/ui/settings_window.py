@@ -202,7 +202,14 @@ class SettingsWindow(Gtk.ApplicationWindow):
                 gfile = dlg.save_finish(result)
             except GLib.Error:
                 return
-            Path(gfile.get_path()).write_text(ops.export_presets(self.cfg), encoding="utf-8")
+            try:
+                path = gfile.get_path()
+                if not path:
+                    raise OSError(_("choose a folder on this computer"))
+                Path(path).write_text(ops.export_presets(self.cfg), encoding="utf-8")
+            except OSError as exc:
+                self.toast(_("Could not export: {error}").format(error=exc))
+                return
             self.toast(_("Presets exported"))
 
         dialog.save(self, None, done)
@@ -213,7 +220,10 @@ class SettingsWindow(Gtk.ApplicationWindow):
         def done(dlg, result):
             try:
                 gfile = dlg.open_finish(result)
-                added = ops.import_presets(self.cfg, Path(gfile.get_path()).read_text("utf-8"))
+                path = gfile.get_path()
+                if not path:
+                    raise OSError(_("choose a file on this computer"))
+                added = ops.import_presets(self.cfg, Path(path).read_text("utf-8"))
             except GLib.Error:
                 return
             except (OSError, ValueError) as exc:
