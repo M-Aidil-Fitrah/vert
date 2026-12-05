@@ -6,7 +6,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk  # noqa: E402
 
-from vert import deps  # noqa: E402
+from vert import config, deps  # noqa: E402
 from vert.i18n import _  # noqa: E402
 from vert.presets import Settings  # noqa: E402
 from vert.ui.install_buttons import InstallButtons  # noqa: E402
@@ -31,6 +31,7 @@ class GeneralPage(Gtk.ScrolledWindow):
         self.on_install_started = on_install_started or (lambda: None)
         self.on_export = None
         self.on_import = None
+        self.on_check_updates = None
         self.box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin_top=20,
                            margin_bottom=20, margin_start=24, margin_end=24)
         self.set_child(self.box)
@@ -56,6 +57,17 @@ class GeneralPage(Gtk.ScrolledWindow):
                 _row(_("Show progress window"), progress,
                      _("When off, Vert works in the background and only notifies.")),
                 _row(_("Notify when finished"), notify)]):
+            self.box.append(w)
+
+        auto = Gtk.Switch(active=self.settings.check_updates)
+        auto.connect("notify::active", self._auto_update_changed)
+        check = Gtk.Button(label=_("Check now"))
+        check.connect("clicked", lambda _b: self.on_check_updates and self.on_check_updates())
+        for w in _section(_("Updates"), [
+                _row(_("Vert {v}").format(v=config.VERSION), check,
+                     _("Updates come from the Vert releases on GitHub.")),
+                _row(_("Check for updates automatically"), auto,
+                     _("At most once a day."))]):
             self.box.append(w)
 
         share = Gtk.Box(spacing=6)
@@ -105,6 +117,10 @@ class GeneralPage(Gtk.ScrolledWindow):
 
     def _jobs_changed(self, dd, _pspec) -> None:
         self.settings.max_jobs = dd.get_selected()
+        self.on_change(self.settings)
+
+    def _auto_update_changed(self, sw, _pspec) -> None:
+        self.settings.check_updates = sw.get_active()
         self.on_change(self.settings)
 
     def _progress_changed(self, sw, _pspec) -> None:

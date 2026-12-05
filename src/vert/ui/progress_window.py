@@ -142,6 +142,8 @@ class ProgressWindow(Gtk.ApplicationWindow):
         self._refresh()
         self.runner.start()
         GLib.timeout_add(120, self._pulse)
+        from vert.ui.update_window import notify_if_newer
+        notify_if_newer(app, settings)
 
     # -- runner -> UI -------------------------------------------------------
     def _from_thread(self, index: int, _state: JobState) -> None:

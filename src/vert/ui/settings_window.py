@@ -9,7 +9,7 @@ from pathlib import Path  # noqa: E402
 
 from gi.repository import Adw, Gdk, GLib, Gtk  # noqa: E402
 
-from vert import deps, presets  # noqa: E402
+from vert import config, deps, presets, updater  # noqa: E402
 from vert import preset_ops as ops  # noqa: E402
 from vert.i18n import _  # noqa: E402
 from vert.presets import Preset, Settings  # noqa: E402
@@ -70,10 +70,15 @@ class SettingsWindow(Gtk.ApplicationWindow):
                                       tightening_threshold=CONTENT_MAX), "history")
         self.general.on_export = self._export
         self.general.on_import = self._import
+        self.general.on_check_updates = lambda: self.check_updates(force=True, quiet=False)
 
         right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True)
         self.banner = Adw.Banner(title=warning or "", revealed=bool(warning))
         right.append(self.banner)
+        self.update_banner = Adw.Banner(revealed=False, button_label=_("See what's new"))
+        self.update_banner.connect("button-clicked", lambda _b: self.show_update())
+        right.append(self.update_banner)
+        self.update_version = None
         right.append(self.main)
 
         body = Gtk.Box()
@@ -91,6 +96,10 @@ class SettingsWindow(Gtk.ApplicationWindow):
         self.add_controller(drop)
         if not self.cfg.settings.welcome_done:
             GLib.idle_add(self._show_welcome)
+        elif updater.pending_whats_new() == config.VERSION:
+            GLib.idle_add(self._show_whats_new)
+        if self.cfg.settings.check_updates:
+            self.check_updates(force=False, quiet=True)
         # After installing in a terminal, coming back to Vert refreshes the status.
         self.install_pending = False
         self.connect("notify::is-active", self._on_active)
@@ -178,6 +187,38 @@ class SettingsWindow(Gtk.ApplicationWindow):
         new = ops.new_preset(self.cfg, group)
         self._save()
         self._select(new)
+
+    # -- updates --------------------------------------------------------------
+    def check_updates(self, force: bool, quiet: bool) -> None:
+        import threading
+
+        def work():
+            version = updater.check(force=force)
+            GLib.idle_add(self._update_found, version, quiet)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _update_found(self, version, quiet) -> bool:
+        self.update_version = version
+        if version:
+            self.update_banner.set_title(_("Vert {v} is available").format(v=version))
+            self.update_banner.set_revealed(True)
+            if not quiet:
+                self.show_update()
+        elif not quiet:
+            self.toast(_("Vert {v} is up to date").format(v=config.VERSION))
+        return False
+
+    def show_update(self) -> None:
+        if self.update_version:
+            from vert.ui.update_window import UpdateWindow
+            UpdateWindow(self, self.update_version).present()
+
+    def _show_whats_new(self) -> bool:
+        from vert.ui.update_window import WhatsNewWindow
+        updater.clear_whats_new()
+        WhatsNewWindow(self, config.VERSION, updater.local_notes(config.VERSION)).present()
+        return False
 
     def _show_welcome(self) -> bool:
         from vert.ui.welcome import WelcomeWindow
