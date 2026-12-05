@@ -110,3 +110,53 @@ def preset_available(preset: Preset, st: DepStatus) -> tuple[bool, Optional[str]
     if preset.backend == "pdfmerge":
         return (True, None) if b.get("pdfunite") else (False, _("Needs poppler-utils"))
     return False, _("Unknown converter")
+
+
+RPMFUSION_COMMAND = (
+    "sudo dnf install https://mirrors.rpmfusion.org/free/fedora/"
+    "rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm && "
+    "sudo dnf swap ffmpeg-free ffmpeg --allowerasing"
+)
+
+
+def needed_binaries(preset: Preset) -> list[str]:
+    backend, out = preset.backend, preset.output
+    if backend == "ffmpeg":
+        return ["ffmpeg", "ffprobe"]
+    if backend in ("image", "img2pdf"):
+        return ["magick"]
+    if backend == "document":
+        return ["soffice"]
+    if backend == "pdf":
+        return ["pdftoppm"]
+    if backend == "pandoc":
+        return ["pandoc", "soffice"] if out == "pdf" else ["pandoc"]
+    if backend == "pdftool":
+        return ["pdftotext"] if out == "txt" else ["gs"]
+    if backend == "pdfmerge":
+        return ["pdfunite"]
+    return []
+
+
+def packages_for(binaries: list[str]) -> list[str]:
+    out: list[str] = []
+    for b in binaries:
+        for pkg in INSTALL_HINT.get(b, b).split():
+            if pkg not in out:
+                out.append(pkg)
+    return out
+
+
+def missing_packages(preset: Preset, st: DepStatus) -> list[str]:
+    if preset.backend == "img2pdf" and (st.img2pdf or st.binaries.get("magick")):
+        return []
+    return packages_for([b for b in needed_binaries(preset) if not st.binaries.get(b)])
+
+
+def needs_rpmfusion(preset: Preset, st: DepStatus) -> bool:
+    return (preset.backend == "ffmpeg" and preset.output == "mp4"
+            and bool(st.binaries.get("ffmpeg")) and st.h264_encoder is None)
+
+
+def install_command(packages: list[str]) -> str:
+    return "sudo dnf install " + " ".join(sorted(set(packages)))
