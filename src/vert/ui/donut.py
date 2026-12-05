@@ -73,6 +73,7 @@ class DonutWindow(Gtk.ApplicationWindow):
 
         # Behave like a popup: leaving the ring for another window closes it.
         self.was_active = False
+        self.dismissed = False
         self.connect("notify::is-active", self._on_active_changed)
 
         monitors = Gdk.Display.get_default().get_monitors()
@@ -85,7 +86,14 @@ class DonutWindow(Gtk.ApplicationWindow):
         if self.is_active():
             self.was_active = True
         elif self.was_active:
-            self.close()
+            self._dismiss()
+
+    def _dismiss(self) -> None:
+        """Close once, however many events ask for it."""
+        if self.dismissed:
+            return
+        self.dismissed = True
+        self.close()
 
     # -- items --------------------------------------------------------------
     def _paginate(self) -> None:
@@ -144,13 +152,13 @@ class DonutWindow(Gtk.ApplicationWindow):
             return
         idx = geo.segment_at(*self.center, x, y, len(self.items))
         if idx < 0:
-            self.close()
+            self._dismiss()
             return
         self._activate(idx)
 
     def _on_key(self, _ctrl, keyval, _code, _state) -> bool:
         if keyval == Gdk.KEY_Escape:
-            self.close()
+            self._dismiss()
             return True
         if keyval in (Gdk.KEY_Right, Gdk.KEY_Down, Gdk.KEY_Tab):
             self.hover = geo.next_index(self.hover, len(self.items), 1)
@@ -175,7 +183,7 @@ class DonutWindow(Gtk.ApplicationWindow):
         subprocess.Popen(config.vert_command() + ["convert", "--preset", item.id, "--",
                                                   *map(str, self.files)],
                          start_new_session=True)
-        self.close()
+        self._dismiss()
 
     # -- animation ----------------------------------------------------------
     def _kick(self) -> None:
