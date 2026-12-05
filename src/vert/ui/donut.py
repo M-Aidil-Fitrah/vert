@@ -71,11 +71,21 @@ class DonutWindow(Gtk.ApplicationWindow):
         keys.connect("key-pressed", self._on_key)
         self.add_controller(keys)
 
+        # Behave like a popup: leaving the ring for another window closes it.
+        self.was_active = False
+        self.connect("notify::is-active", self._on_active_changed)
+
         monitors = Gdk.Display.get_default().get_monitors()
         if monitors.get_n_items():
             geom = monitors.get_item(0).get_geometry()
             self.set_default_size(geom.width, geom.height)
         self.maximize()
+
+    def _on_active_changed(self, *_args) -> None:
+        if self.is_active():
+            self.was_active = True
+        elif self.was_active:
+            self.close()
 
     # -- items --------------------------------------------------------------
     def _paginate(self) -> None:
@@ -236,16 +246,16 @@ class DonutWindow(Gtk.ApplicationWindow):
             mid = (a0 + a1) / 2
             r = (geo.R_OUT + geo.R_IN) / 2
             tx, ty = cx + r * math.sin(mid), cy - r * math.cos(mid)
-            _text(cr, title, tx, ty - 1, 12.5, True, TEXT)
-            _text(cr, hint, tx, ty + 13, 10, False, geo.mix(FAINT, ON_EMERALD, level))
+            _text(cr, title, tx, ty - 1, 13.5, True, TEXT)
+            _text(cr, hint, tx, ty + 14, 10.5, False, geo.mix(FAINT, ON_EMERALD, level))
         cr.new_path()
         cr.arc(cx, cy, geo.R_IN - 6, 0, 2 * math.pi)
         cr.set_source_rgb(*HUB)
         cr.fill_preserve()
         cr.set_source_rgba(1, 1, 1, 0.08)
         cr.stroke()
-        _text(cr, hub_label(self.files), cx, cy - 2, 11.5, False, TEXT)
-        _text(cr, _("Esc to cancel"), cx, cy + 13, 10, False, FAINT)
+        _text(cr, hub_label(self.files), cx, cy - 2, 12, False, TEXT)
+        _text(cr, _("Esc to cancel"), cx, cy + 14, 10.5, False, FAINT)
         cr.pop_group_to_source()
         cr.paint_with_alpha(geo.ease_out(t))
 

@@ -25,8 +25,9 @@ def test_zero_segments_is_none():
 
 
 def test_clamp_center_keeps_ring_on_screen():
-    assert g.clamp_center(5, 5, 1920, 1048) == (134, 134)
-    assert g.clamp_center(1919, 1047, 1920, 1048) == (1920 - 134, 1048 - 134)
+    m = g.R_OUT + g.EDGE
+    assert g.clamp_center(5, 5, 1920, 1048) == (m, m)
+    assert g.clamp_center(1919, 1047, 1920, 1048) == (1920 - m, 1048 - m)
     assert g.clamp_center(800, 500, 1920, 1048) == (800, 500)
 
 
@@ -61,3 +62,8 @@ def test_open_scale_starts_small_and_ends_full():
 
 def test_mix_colors():
     assert g.mix((0, 0, 0), (1, 1, 1), 0.25) == (0.25, 0.25, 0.25)
+
+
+def test_ring_is_slightly_larger_than_v1_spike():
+    # Owner asked for "a little" bigger than the 122/58 spike: about 10%.
+    assert g.R_OUT == 134 and g.R_IN == 64

@@ -1,8 +1,8 @@
 """Pure geometry for the donut menu (no GTK)."""
 import math
 
-R_OUT = 122
-R_IN = 58
+R_OUT = 134
+R_IN = 64
 GAP = 0.035
 MAX_SEGMENTS = 8
 EDGE = 12
