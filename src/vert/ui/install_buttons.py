@@ -1,4 +1,4 @@
-"""[Install] and [Copy command] buttons for packages Vert is missing."""
+"""[Install in terminal] and [Copy command] buttons for missing tools."""
 from typing import Callable, Optional
 
 import gi
@@ -12,29 +12,24 @@ from vert.i18n import _  # noqa: E402
 
 
 def _toast(widget: Gtk.Widget, text: str) -> None:
-    root = widget.get_root()
-    show = getattr(root, "toast", None)
+    show = getattr(widget.get_root(), "toast", None)
     if callable(show):
         show(text)
 
 
 class InstallButtons(Gtk.Box):
-    """Buttons for one set of packages, or copy-only for a ready-made command."""
+    """Buttons for a list of packages, or for a ready-made command."""
 
-    def __init__(self, packages: list[str], on_installed: Callable[[], None],
+    def __init__(self, packages: list[str], on_started: Callable[[], None],
                  command: Optional[str] = None):
         super().__init__(spacing=6, valign=Gtk.Align.CENTER)
-        self.packages = packages
-        self.on_installed = on_installed
         self.command = command or deps.install_command(packages)
+        self.on_started = on_started
 
-        if packages and command is None and installer.available():
-            self.install_btn = Gtk.Button(label=_("Install"))
-            self.install_btn.add_css_class("vert-primary")
-            self.install_btn.set_tooltip_text(
-                _("Opens GNOME Software to install {pkgs}").format(pkgs=", ".join(packages)))
-            self.install_btn.connect("clicked", self._install)
-            self.append(self.install_btn)
+        install = Gtk.Button(label=_("Install"), tooltip_text=self.command)
+        install.add_css_class("vert-primary")
+        install.connect("clicked", self._install)
+        self.append(install)
 
         copy = Gtk.Button(tooltip_text=self.command)
         inner = Gtk.Box(spacing=6)
@@ -44,21 +39,18 @@ class InstallButtons(Gtk.Box):
         copy.connect("clicked", self._copy)
         self.append(copy)
 
-    def _copy(self, _btn) -> None:
+    def _set_clipboard(self) -> None:
         Gdk.Display.get_default().get_clipboard().set(self.command)
+
+    def _copy(self, _btn) -> None:
+        self._set_clipboard()
         _toast(self, _("Command copied. Paste it into a terminal."))
 
-    def _install(self, btn) -> None:
-        btn.set_sensitive(False)
-        btn.set_label(_("Installing…"))
-
-        def done(ok: bool, error: Optional[str]) -> None:
-            btn.set_sensitive(True)
-            btn.set_label(_("Install"))
-            if ok:
-                _toast(self, _("Installed"))
-                self.on_installed()
-            else:
-                _toast(self, _("Not installed: {error}").format(error=error))
-
-        installer.install(self.packages, done)
+    def _install(self, _btn) -> None:
+        self._set_clipboard()
+        if installer.open_in_terminal(self.command):
+            _toast(self, _("Opened in a terminal. Enter your password there; "
+                           "Vert checks again when you come back."))
+            self.on_started()
+        else:
+            _toast(self, _("No terminal found. The command is copied; paste it into one."))

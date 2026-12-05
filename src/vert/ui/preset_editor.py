@@ -76,11 +76,11 @@ def _section(title: str, rows: list[Gtk.Widget]) -> list[Gtk.Widget]:
 
 class PresetEditor(Gtk.Stack):
     def __init__(self, on_change: Callable[[Preset], bool],
-                 on_installed: Optional[Callable[[], None]] = None):
+                 on_install_started: Optional[Callable[[], None]] = None):
         super().__init__(transition_type=Gtk.StackTransitionType.CROSSFADE,
                          transition_duration=CROSSFADE_MS, hexpand=True, vexpand=True)
         self.on_change = on_change
-        self.on_installed = on_installed or (lambda: None)
+        self.on_install_started = on_install_started or (lambda: None)
         self.preset: Optional[Preset] = None
         self.page = 0
         self.error_label: Optional[Gtk.Label] = None
@@ -145,7 +145,7 @@ class PresetEditor(Gtk.Stack):
             if self.fix:
                 from vert.ui.install_buttons import InstallButtons
                 packages, command = self.fix
-                line.append(InstallButtons(packages, self.on_installed, command))
+                line.append(InstallButtons(packages, self.on_install_started, command))
             box.append(line)
 
         self.error_label = Gtk.Label(xalign=0, wrap=True, visible=False, margin_bottom=10)

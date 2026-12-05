@@ -43,9 +43,9 @@ class SettingsWindow(Gtk.ApplicationWindow):
         self.set_titlebar(header)
 
         self.sidebar = PresetSidebar(self._select, self._menu_action, self._add)
-        self.editor = PresetEditor(self._changed, self._refresh_status)
+        self.editor = PresetEditor(self._changed, self._install_started)
         self.general = GeneralPage(self.cfg.settings, self._settings_changed,
-                                   self._refresh_status)
+                                   self._refresh_status, self._install_started)
         self.main = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE,
                               transition_duration=CROSSFADE_MS, hexpand=True,
                               vexpand=True)
@@ -69,12 +69,23 @@ class SettingsWindow(Gtk.ApplicationWindow):
         # Open on the General page; presets are one click away in the sidebar.
         self.sidebar.show(self.cfg, None)
         self.general_btn.set_active(True)
+        # After installing in a terminal, coming back to Vert refreshes the status.
+        self.install_pending = False
+        self.connect("notify::is-active", self._on_active)
+
+    def _on_active(self, *_args) -> None:
+        if self.is_active() and self.install_pending:
+            self.install_pending = False
+            self.general.recheck()
+
+    def _install_started(self) -> None:
+        self.install_pending = True
 
     def toast(self, text: str) -> None:
         self.toasts.add_toast(Adw.Toast(title=text, timeout=3))
 
-    def _refresh_status(self) -> None:
-        self.status = deps.cached(max_age_s=0)
+    def _refresh_status(self, status=None) -> None:
+        self.status = status or deps.cached(max_age_s=0)
         current = self.sidebar.selected
         if current and not self.general_btn.get_active():
             preset = next((p for p in self.cfg.presets if p.id == current), None)

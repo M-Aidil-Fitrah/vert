@@ -1,3 +1,5 @@
+import shlex
+
 import pytest
 
 from conftest import preset_by_id
@@ -11,8 +13,12 @@ def _st(**missing):
 
 
 def test_install_command_is_sorted_and_unique():
-    assert deps.install_command(["poppler-utils", "pandoc", "poppler-utils"]) == \
-        "sudo dnf install pandoc poppler-utils"
+    assert deps.install_command(["poppler-utils", "pandoc-cli", "poppler-utils"]) == \
+        "sudo dnf install pandoc-cli poppler-utils"
+
+
+def test_pandoc_package_name_matches_fedora():
+    assert deps.packages_for(["pandoc"]) == ["pandoc-cli"]
 
 
 def test_missing_packages_for_preset():
@@ -29,42 +35,33 @@ def test_missing_h264_points_to_rpmfusion():
     assert deps.missing_packages(preset_by_id("to-mp4"), st) == []
     assert deps.needs_rpmfusion(preset_by_id("to-mp4"), st)
     assert "rpmfusion-free-release" in deps.RPMFUSION_COMMAND
-    assert "swap ffmpeg-free ffmpeg" in deps.RPMFUSION_COMMAND
 
 
-def test_install_call_arguments():
-    variant = installer.install_arguments(["pandoc"])
-    assert variant.get_type_string() == "(uass)"
-    assert variant.unpack() == (0, ["pandoc"], "hide-finished")
+def test_script_runs_command_and_waits():
+    argv = installer.script("sudo dnf install pandoc-cli")
+    assert argv[:2] == ["bash", "-c"]
+    body = argv[2]
+    assert "sudo dnf install pandoc-cli" in body and "read" in body
 
 
-def test_available_false_without_session_service(monkeypatch):
-    monkeypatch.setattr(installer, "_bus_names", lambda: {"org.example.Other"})
-    assert installer.available() is False
-    monkeypatch.setattr(installer, "_bus_names", lambda: {installer.SERVICE})
-    assert installer.available() is True
+@pytest.mark.parametrize("name,expected_head", [
+    ("ptyxis", ["ptyxis", "--new-window", "-x"]),
+    ("kgx", ["kgx", "--"]),
+    ("gnome-terminal", ["gnome-terminal", "--"]),
+    ("konsole", ["konsole", "-e"]),
+])
+def test_terminal_argv(monkeypatch, name, expected_head):
+    monkeypatch.setattr(installer.shutil, "which",
+                        lambda b: f"/usr/bin/{b}" if b == name else None)
+    argv = installer.terminal_argv("sudo dnf install x")
+    assert argv[:len(expected_head)] == expected_head
+    if name == "ptyxis":
+        assert shlex.split(argv[-1])[:2] == ["bash", "-c"]
+    else:
+        assert argv[len(expected_head):len(expected_head) + 2] == ["bash", "-c"]
 
 
-def test_describe_error_strips_dbus_prefix_and_spots_cancel():
-    cancelled, text = installer.describe_error(
-        "GDBus.Error:org.freedesktop.PackageKit.Modify.Cancelled: The user cancelled")
-    assert cancelled and text == "The user cancelled"
-    cancelled, text = installer.describe_error(
-        "GDBus.Error:org.freedesktop.PackageKit.Modify.Failed: No package pandoc")
-    assert not cancelled and text == "No package pandoc"
-
-
-def test_install_without_session_bus_reports_failure(monkeypatch):
-    from gi.repository import GLib, Gio
-
-    def boom(*_a):
-        raise GLib.Error("no bus")
-
-    monkeypatch.setattr(Gio, "bus_get_sync", boom)
-    results = []
-    installer.install(["pandoc"], lambda ok, err: results.append((ok, err)))
-    assert results and results[0][0] is False
-
-
-def test_pandoc_package_name_matches_fedora():
-    assert deps.packages_for(["pandoc"]) == ["pandoc-cli"]
+def test_no_terminal(monkeypatch):
+    monkeypatch.setattr(installer.shutil, "which", lambda b: None)
+    assert installer.terminal_argv("x") is None
+    assert installer.open_in_terminal("x") is False

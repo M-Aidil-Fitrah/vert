@@ -22,11 +22,13 @@ TOOL_LABELS = {
 
 class GeneralPage(Gtk.ScrolledWindow):
     def __init__(self, settings: Settings, on_change: Callable[[Settings], None],
-                 on_status: Optional[Callable[[], None]] = None):
+                 on_status: Optional[Callable] = None,
+                 on_install_started: Optional[Callable[[], None]] = None):
         super().__init__(hscrollbar_policy=Gtk.PolicyType.NEVER, hexpand=True)
         self.settings = settings
         self.on_change = on_change
         self.on_status = on_status
+        self.on_install_started = on_install_started or (lambda: None)
         self.box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin_top=20,
                            margin_bottom=20, margin_start=24, margin_end=24)
         self.set_child(self.box)
@@ -59,18 +61,18 @@ class GeneralPage(Gtk.ScrolledWindow):
                 rows.append(_row(label, mark))
                 continue
             packages = deps.packages_for([binary])
-            rows.append(_row(label, InstallButtons(packages, self.recheck),
+            rows.append(_row(label, InstallButtons(packages, self.on_install_started),
                              _("Not installed ({pkgs})").format(pkgs=" ".join(packages))))
         h264 = status.h264_encoder
         if h264:
             mark = Gtk.Label(label="✓")
             mark.add_css_class("vert-done")
             rows.append(_row(_("H.264 video encoder"), mark, h264))
-        else:
+        elif status.binaries.get("ffmpeg"):
             rows.append(_row(_("H.264 video encoder"),
-                             InstallButtons([], self.recheck, deps.RPMFUSION_COMMAND),
-                             _("MP4 needs ffmpeg from RPM Fusion. Copy the command and run it "
-                               "in a terminal.")))
+                             InstallButtons([], self.on_install_started, deps.RPMFUSION_COMMAND),
+                             _("MP4 needs ffmpeg from RPM Fusion (adds the RPM Fusion "
+                               "repository).")))
         for w in _section(_("Converters"), rows):
             self.box.append(w)
         again = Gtk.Button(label=_("Check again"), halign=Gtk.Align.START)
@@ -78,9 +80,10 @@ class GeneralPage(Gtk.ScrolledWindow):
         self.box.append(again)
 
     def recheck(self) -> None:
-        self.rebuild(deps.cached(max_age_s=0))
+        status = deps.cached(max_age_s=0)
+        self.rebuild(status)
         if self.on_status:
-            self.on_status()
+            self.on_status(status)
 
     def _jobs_changed(self, dd, _pspec) -> None:
         self.settings.max_jobs = dd.get_selected()

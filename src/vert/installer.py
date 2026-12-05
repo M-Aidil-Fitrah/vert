@@ -1,68 +1,55 @@
-"""Ask GNOME Software (PackageKit session interface) to install packages.
+"""Run an install command in the user's terminal.
 
-GNOME Software shows its own confirmation and asks for the password; Vert
-never sees it.
+Vert copies the command and opens a terminal that runs it. The user reads the
+command, types their own password for sudo and confirms; Vert never sees it.
 """
-from typing import Callable, Optional
+import shlex
+import shutil
+import subprocess
+from typing import Optional
 
-import gi
+from vert.i18n import _
 
-gi.require_version("Gio", "2.0")
-from gi.repository import Gio, GLib  # noqa: E402
+# Preferred terminals, in order, with how each one runs a command.
+_TERMINALS = (
+    ("ptyxis", lambda argv: ["ptyxis", "--new-window", "-x", shlex.join(argv)]),
+    ("kgx", lambda argv: ["kgx", "--", *argv]),
+    ("gnome-terminal", lambda argv: ["gnome-terminal", "--", *argv]),
+    ("konsole", lambda argv: ["konsole", "-e", *argv]),
+    ("xfce4-terminal", lambda argv: ["xfce4-terminal", "-x", *argv]),
+    ("xterm", lambda argv: ["xterm", "-e", *argv]),
+)
 
-SERVICE = "org.freedesktop.PackageKit"
-PATH = "/org/freedesktop/PackageKit"
-IFACE = "org.freedesktop.PackageKit.Modify"
-NO_TIMEOUT = 2**31 - 1
+
+def script(command: str) -> list[str]:
+    """Shell that shows and runs the command, then waits so the result stays visible."""
+    done = _("Done. You can close this window and go back to Vert.")
+    failed = _("The command did not finish (exit code $status).")
+    close = _("Press Enter to close")
+    body = (
+        f"printf '%s\\n\\n' {shlex.quote('$ ' + command)}; "
+        f"{command}; status=$?; echo; "
+        f"if [ $status -eq 0 ]; then echo {shlex.quote(done)}; "
+        f"else echo \"{failed}\"; fi; "
+        f"read -r -p {shlex.quote(close + ' ')} _"
+    )
+    return ["bash", "-c", body]
 
 
-def _bus_names() -> set[str]:
+def terminal_argv(command: str) -> Optional[list[str]]:
+    for name, wrap in _TERMINALS:
+        if shutil.which(name):
+            return wrap(script(command))
+    return None
+
+
+def open_in_terminal(command: str) -> bool:
+    argv = terminal_argv(command)
+    if argv is None:
+        return False
     try:
-        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
-        names = set()
-        for method in ("ListNames", "ListActivatableNames"):
-            reply = bus.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus",
-                                  "org.freedesktop.DBus", method, None,
-                                  GLib.VariantType.new("(as)"), Gio.DBusCallFlags.NONE, 2000,
-                                  None)
-            names.update(reply.unpack()[0])
-        return names
-    except GLib.Error:
-        return set()
-
-
-def available() -> bool:
-    return SERVICE in _bus_names()
-
-
-def install_arguments(packages: list[str]) -> GLib.Variant:
-    return GLib.Variant("(uass)", (0, list(packages), "hide-finished"))
-
-
-def describe_error(message: str) -> tuple[bool, str]:
-    """(cancelled, readable text) from a D-Bus error message."""
-    name = ""
-    if message.startswith("GDBus.Error:"):
-        name, _sep, message = message[len("GDBus.Error:"):].partition(": ")
-    cancelled = "cancel" in name.lower() or "cancel" in message.lower()
-    return cancelled, message.strip()
-
-
-def install(packages: list[str], on_done: Callable[[bool, Optional[str]], None]) -> None:
-    """Start an install; on_done(ok, error_message) runs on the main loop."""
-    try:
-        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
-    except GLib.Error as exc:
-        on_done(False, exc.message)
-        return
-
-    def finished(conn, result):
-        try:
-            conn.call_finish(result)
-        except GLib.Error as exc:
-            on_done(False, exc.message)
-            return
-        on_done(True, None)
-
-    bus.call(SERVICE, PATH, IFACE, "InstallPackageNames", install_arguments(packages), None,
-             Gio.DBusCallFlags.ALLOW_INTERACTIVE_AUTHORIZATION, NO_TIMEOUT, None, finished)
+        subprocess.Popen(argv, start_new_session=True, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        return False
+    return True
