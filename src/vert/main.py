@@ -3,6 +3,7 @@ import argparse
 import sys
 
 from vert import config
+from vert.i18n import _
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -16,6 +17,8 @@ def _parser() -> argparse.ArgumentParser:
     convert = sub.add_parser("convert", help="convert files with a preset")
     convert.add_argument("--preset", required=True)
     convert.add_argument("--no-ui", action="store_true", help="run without windows")
+    convert.add_argument("--password-stdin", action="store_true",
+                         help="read the password for a protecting preset from stdin")
     convert.add_argument("files", nargs="+")
     return parser
 
@@ -25,7 +28,15 @@ def _fail(message: str) -> int:
     return 2
 
 
-def prepare_convert(preset_id: str, files: list[str]):
+def needs_password(preset) -> bool:
+    return preset.backend == "pdftool" and preset.options.get("action") == "protect"
+
+
+def pick_command(paths) -> list[str]:
+    return config.vert_command() + ["pick", "--", *map(str, paths)]
+
+
+def prepare_convert(preset_id: str, files: list[str], secret=None):
     """Validate a convert request. Returns (cfg, jobs) or an error message."""
     from datetime import date
     from pathlib import Path
@@ -45,8 +56,10 @@ def prepare_convert(preset_id: str, files: list[str]):
     ok, reason = deps.preset_available(preset, status)
     if not ok:
         return reason
+    if needs_password(preset) and not secret:
+        return _("This preset needs a password")
     try:
-        return cfg, engine.plan_jobs(preset, paths, status, date.today())
+        return cfg, engine.plan_jobs(preset, paths, status, date.today(), secret=secret)
     except ValueError as exc:  # PresetError included
         return str(exc)
 
@@ -84,6 +97,63 @@ def _convert_headless(cfg, jobs) -> int:
             failed = True
             print(f"failed: {job.inputs[0]}: {state.error or state.status}", file=sys.stderr)
     return 1 if failed else 0
+
+
+def _preset_needs_password(preset_id: str) -> bool:
+    from vert import presets
+    cfg, _w = presets.load()
+    preset = next((p for p in cfg.presets if p.id == preset_id), None)
+    return preset is not None and needs_password(preset)
+
+
+def _ask_password():
+    import gi
+    gi.require_version("Adw", "1")
+    from gi.repository import Adw, Gio
+
+    from vert.ui import theme
+    result = {}
+    app = Adw.Application(application_id=config.APP_ID + ".Password",
+                          flags=Gio.ApplicationFlags.NON_UNIQUE)
+
+    def activate(application):
+        from vert.ui.password_dialog import PasswordWindow
+        theme.apply()
+        PasswordWindow(application, lambda value: result.update(value=value)).present()
+
+    app.connect("activate", activate)
+    app.run([])
+    return result.get("value")
+
+
+def _convert_quiet(cfg, jobs) -> int:
+    """Convert without a window; one notification when everything is finished."""
+    import gi
+    gi.require_version("Gio", "2.0")
+    from gi.repository import Gio, GLib
+
+    from vert.engine.runner import Runner
+    from vert.ui import progress_text as text
+
+    app = Gio.Application(application_id=config.APP_ID + ".Quiet",
+                          flags=Gio.ApplicationFlags.NON_UNIQUE)
+    app.register(None)
+    runner = Runner(jobs, cfg.settings.max_jobs, lambda i, st: None)
+    runner.start()
+    loop = GLib.MainLoop()
+
+    def check() -> bool:
+        if not text.finished(runner.states):
+            return True
+        note = Gio.Notification.new("Vert")
+        note.set_body(text.notification_body(runner.states))
+        app.send_notification("vert-done", note)
+        GLib.timeout_add(500, loop.quit)
+        return False
+
+    GLib.timeout_add(200, check)
+    loop.run()
+    return 0 if text.all_done(runner.states) else 1
 
 
 def _convert_ui(cfg, jobs) -> int:
@@ -164,7 +234,14 @@ def main(argv: list[str]) -> int:
         print(f"vert {config.VERSION}")
         return 0
     if args.command == "convert":
-        prepared = prepare_convert(args.preset, args.files)
+        secret = None
+        if args.password_stdin:
+            secret = sys.stdin.readline().rstrip("\n") or None
+        elif not args.no_ui and _preset_needs_password(args.preset):
+            secret = _ask_password()
+            if secret is None:
+                return 1  # the user cancelled
+        prepared = prepare_convert(args.preset, args.files, secret)
         if isinstance(prepared, str):
             if not args.no_ui:
                 _notify_error(prepared)
@@ -172,6 +249,8 @@ def main(argv: list[str]) -> int:
         cfg, jobs = prepared
         if args.no_ui:
             return _convert_headless(cfg, jobs)
+        if not cfg.settings.show_progress:
+            return _convert_quiet(cfg, jobs)
         return _convert_ui(cfg, jobs)
     if args.command == "pick":
         return _pick(args.files)

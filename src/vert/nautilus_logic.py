@@ -20,4 +20,5 @@ def should_show(paths: list[Optional[Path]]) -> bool:
 
 
 def pick_command(paths: list[Path]) -> list[str]:
-    return config.vert_command() + ["pick", "--", *map(str, paths)]
+    from vert.main import pick_command as command
+    return command(paths)
