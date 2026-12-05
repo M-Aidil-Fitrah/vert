@@ -28,3 +28,15 @@ def test_stylesheet_uses_only_design_accent():
     css = (config.DATADIR / "style.css").read_text()
     assert "#2e9a70" in css
     assert "gradient" not in css
+
+
+def test_interactive_elements_have_transitions():
+    css = (config.DATADIR / "style.css").read_text()
+    assert css.count("transition:") >= 4
+    assert "transition-duration" not in css or "150ms" in css
+
+
+def test_chevron_rotates_when_expanded():
+    css = (config.DATADIR / "style.css").read_text()
+    assert ".vert-cat.expanded .vert-chevron" in css
+    assert "-gtk-icon-transform: rotate(90deg)" in css

@@ -44,6 +44,16 @@ window.vert-window headerbar {
   color: @vert_dim;
 }
 .vert-cat { min-height: 28px; }
+.vert-cat,
+.vert-item {
+  transition: background-color 150ms ease-out, color 150ms ease-out, box-shadow 150ms ease-out;
+}
+.vert-chevron {
+  color: @vert_faint;
+  -gtk-icon-size: 10px;
+  transition: -gtk-icon-transform 200ms ease-out;
+}
+.vert-cat.expanded .vert-chevron { -gtk-icon-transform: rotate(90deg); }
 .vert-cat:hover,
 .vert-item:hover {
   background-color: rgba(46, 154, 112, 0.10);
@@ -98,6 +108,12 @@ window.vert-window button {
   background-color: rgba(255, 255, 255, 0.07);
   box-shadow: inset 0 1px rgba(255, 255, 255, 0.06);
   color: @vert_text;
+}
+window.vert-window button,
+.vert-chip,
+window.vert-window .vert-seg button {
+  transition: background-color 150ms ease-out, color 150ms ease-out,
+              border-color 150ms ease-out, box-shadow 150ms ease-out;
 }
 window.vert-window button:hover {
   background-color: rgba(46, 154, 112, 0.18);
@@ -167,6 +183,7 @@ window.vert-window switch {
   border-radius: 10px;
   background-color: rgba(255, 255, 255, 0.12);
 }
+window.vert-window switch { transition: background-color 180ms ease-out; }
 window.vert-window switch:checked { background-color: @vert_emerald; }
 
 /* ---- progress ---- */
