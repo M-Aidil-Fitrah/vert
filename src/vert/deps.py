@@ -1,5 +1,6 @@
 """Detect which conversion tools are installed."""
 import json
+import os
 import shutil
 import subprocess
 import time
@@ -22,7 +23,7 @@ INSTALL_HINT = {
     "pdftotext": "poppler-utils",
     "pdfunite": "poppler-utils",
     "gs": "ghostscript",
-    "pandoc": "pandoc",
+    "pandoc": "pandoc-cli",
 }
 
 
@@ -46,15 +47,17 @@ def _has_img2pdf() -> bool:
     return shutil.which("img2pdf") is not None
 
 
+def _probe_h264() -> Optional[str]:
+    encoders = _encoder_list().split()
+    for candidate in ("libx264", "libopenh264"):
+        if candidate in encoders:
+            return candidate
+    return None
+
+
 def check() -> DepStatus:
     binaries = {name: shutil.which(name) is not None for name in BINARIES}
-    h264 = None
-    if binaries["ffmpeg"]:
-        encoders = _encoder_list().split()
-        for candidate in ("libx264", "libopenh264"):
-            if candidate in encoders:
-                h264 = candidate
-                break
+    h264 = _probe_h264() if binaries["ffmpeg"] else None
     return DepStatus(binaries=binaries, h264_encoder=h264, img2pdf=_has_img2pdf())
 
 
@@ -62,21 +65,41 @@ def _cache_file():
     return config.cache_dir() / "deps.json"
 
 
+def _ffmpeg_stamp() -> str:
+    path = shutil.which("ffmpeg")
+    if not path:
+        return ""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return ""
+    return f"{path}:{st.st_mtime_ns}:{st.st_size}"
+
+
 def cached(max_age_s: int = 86400) -> DepStatus:
+    """Installed tools, looked up fresh each time (cheap); only the slow
+    `ffmpeg -encoders` probe is cached, keyed on the ffmpeg binary."""
+    binaries = {name: shutil.which(name) is not None for name in BINARIES}
+    stamp = _ffmpeg_stamp()
     path = _cache_file()
+    h264 = None
+    probed = False
     try:
         data = json.loads(path.read_text())
-        if time.time() - data["checked_at"] < max_age_s:
-            return DepStatus(**data["status"])
+        if (data.get("ffmpeg") == stamp and max_age_s > 0
+                and time.time() - data["checked_at"] < max_age_s):
+            h264, probed = data.get("h264_encoder"), True
     except (OSError, ValueError, KeyError, TypeError):
         pass
-    status = check()
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps({"checked_at": time.time(), "status": asdict(status)}))
-    except OSError:
-        pass
-    return status
+    if not probed:
+        h264 = _probe_h264() if binaries["ffmpeg"] else None
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps({"checked_at": time.time(), "ffmpeg": stamp,
+                                        "h264_encoder": h264}))
+        except OSError:
+            pass
+    return DepStatus(binaries=binaries, h264_encoder=h264, img2pdf=_has_img2pdf())
 
 
 def preset_available(preset: Preset, st: DepStatus) -> tuple[bool, Optional[str]]:

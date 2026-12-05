@@ -61,8 +61,14 @@ def test_images_to_pdf_works_with_magick_only(fake_tools):
     assert deps.preset_available(_preset("images-to-pdf"), deps.check()) == (True, None)
 
 
-def test_cache_roundtrip(xdg, fake_tools):
+def test_cached_reuses_encoder_probe_but_not_binaries(xdg, fake_tools, monkeypatch):
+    monkeypatch.setattr(deps, "_ffmpeg_stamp", lambda: "v1")
     first = deps.cached()
-    fake_tools["bins"]["ffmpeg"] = False
-    assert deps.cached() == first
-    assert deps.cached(max_age_s=0).binaries["ffmpeg"] is False
+    assert first.h264_encoder == "libx264"
+    fake_tools["encoders"] = "aac"
+    fake_tools["bins"]["magick"] = False
+    second = deps.cached()
+    assert second.h264_encoder == "libx264"          # probe cached for the same ffmpeg
+    assert second.binaries["magick"] is False        # tools looked up fresh
+    monkeypatch.setattr(deps, "_ffmpeg_stamp", lambda: "v2")
+    assert deps.cached().h264_encoder is None        # new ffmpeg -> probe again
