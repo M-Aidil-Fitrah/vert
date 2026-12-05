@@ -67,8 +67,9 @@ def test_extract_zip_real_never_overwrites(tmp_path):
     [st2] = _run(engine.plan_jobs(preset_by_id("extract-here"), [zipped], _status(), TODAY))
     assert st2.status == "done", st2.log
     out = st2.outputs[0]
+    # One top-level folder inside the archive: extracted directly, not wrapped again.
     assert out == tmp_path / "Album Liburan (1)" and out.is_dir()
-    assert (out / "Album Liburan" / "sub" / "-b.txt").read_text() == "b"
+    assert (out / "sub" / "-b.txt").read_text() == "b"
     assert not list((tmp_path / "Album Liburan").iterdir())
 
 
@@ -93,7 +94,20 @@ def test_extract_real_tar(tmp_path):
     shutil.rmtree(src)
     [st] = _run(engine.plan_jobs(preset_by_id("extract-here"), [tmp_path / "data.tar.gz"],
                                  _status(), TODAY))
-    assert st.status == "done" and (st.outputs[0] / "data" / "f.txt").read_text() == "hi"
+    assert st.status == "done" and st.outputs == [tmp_path / "data"]
+    assert (tmp_path / "data" / "f.txt").read_text() == "hi"
+
+
+@needs_zip
+@needs_7z
+def test_extract_many_top_items_get_a_folder(tmp_path):
+    (tmp_path / "a.txt").write_text("a")
+    (tmp_path / "b.txt").write_text("b")
+    subprocess.run(["zip", "-q", "pair.zip", "a.txt", "b.txt"], cwd=tmp_path, check=True)
+    [st] = _run(engine.plan_jobs(preset_by_id("extract-here"), [tmp_path / "pair.zip"],
+                                 _status(), TODAY))
+    assert st.outputs == [tmp_path / "pair"]
+    assert sorted(p.name for p in (tmp_path / "pair").iterdir()) == ["a.txt", "b.txt"]
 
 
 def test_tar_path_escape_is_refused(tmp_path):

@@ -110,6 +110,12 @@ def _write_private(path: Path, text: str) -> None:
         fh.write(text)
 
 
+def _move_no_clobber_any(src: Path, target: Path) -> Path:
+    if src.is_dir() and not src.is_symlink():
+        return _move_folder_no_clobber(src, target)
+    return _move_no_clobber(src, target)
+
+
 def _move_folder_no_clobber(src_dir: Path, target: Path) -> Path:
     """Move the contents of src_dir into a brand-new folder at target (or "target (n)")."""
     while True:
@@ -288,6 +294,13 @@ class Runner:
 
     def _finalize(self, job: Job) -> list[Path]:
         if job.kind == "extract":
+            children = list(job.tmp.iterdir())
+            if len(children) == 1:
+                # The archive holds one folder (or file): bring it out as is.
+                only = children[0]
+                target = _move_no_clobber_any(only, job.final.parent / only.name)
+                job.tmp.rmdir()
+                return [target]
             return [_move_folder_no_clobber(job.tmp, job.final)]
         if job.kind == "pdf":
             outputs = []
