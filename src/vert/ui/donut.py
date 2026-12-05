@@ -44,6 +44,8 @@ class DonutWindow(Gtk.ApplicationWindow):
         self.sized = False
         self.pending = None
         self.hover = -1
+        self.typed = ""
+        self.typed_at = 0.0
         self.levels: dict[int, float] = {}   # hover highlight per segment, 0..1
         self.opened_at = None
         self.last_frame = None
@@ -168,7 +170,21 @@ class DonutWindow(Gtk.ApplicationWindow):
             self._activate(self.hover)
             return True
         else:
-            return False
+            char = chr(Gdk.keyval_to_unicode(keyval) or 0)
+            idx = geo.digit_index(char, len(self.items))
+            if idx >= 0:
+                self._activate(idx)  # 1..8 choose directly
+                return True
+            if not char.isprintable() or not char.strip():
+                return False
+            now = time.monotonic()
+            self.typed = (self.typed if now - self.typed_at < 1.0 else "") + char
+            self.typed_at = now
+            match = geo.match_index([self._labels(i) if i == "more" else (i.short, i.name)
+                                     for i in self.items], self.typed)
+            if match < 0:
+                return True
+            self.hover = match
         self._kick()
         return True
 

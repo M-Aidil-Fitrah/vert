@@ -57,3 +57,26 @@ def open_scale(t: float) -> float:
 
 def mix(a: tuple, b: tuple, t: float) -> tuple:
     return tuple(x + (y - x) * t for x, y in zip(a, b))
+
+
+def digit_index(char: str, n: int) -> int:
+    """Keys 1..9 pick a segment directly; -1 if the key does not fit."""
+    if len(char) == 1 and char.isdigit() and char != "0":
+        i = int(char) - 1
+        return i if i < n else -1
+    return -1
+
+
+def match_index(labels: list, query: str) -> int:
+    """First segment whose label, then whose name, starts with the typed text."""
+    q = query.strip().lower()
+    if not q:
+        return -1
+    for field in (0, 1):
+        for i, pair in enumerate(labels):
+            if pair[field].lower().startswith(q):
+                return i
+    for i, (short, name) in enumerate(labels):
+        if q in name.lower():
+            return i
+    return -1

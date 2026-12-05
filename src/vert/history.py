@@ -129,6 +129,11 @@ def undo(entry_id: str, trash: Optional[Callable[[Path], None]] = None) -> UndoR
     return result
 
 
+def last_preset_id() -> Optional[str]:
+    """Preset of the most recent conversion that was not undone."""
+    return next((e.preset_id for e in load() if not e.undone), None)
+
+
 def clear() -> None:
     with _locked():
         _save([])

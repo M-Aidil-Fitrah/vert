@@ -51,14 +51,26 @@ class VertExtension(GObject.GObject, Nautilus.MenuProvider):
                 return []
             item = Nautilus.MenuItem(name="Vert::convert", label=_("Convert with Vert"))
             item.connect("activate", self._activate, paths)
-            return [item]
+            items = [item]
+            again = nautilus_logic.repeat_preset(paths)
+            if again is not None:
+                repeat = Nautilus.MenuItem(
+                    name="Vert::again",
+                    label=_("Convert again: {name}").format(name=again.name))
+                repeat.connect("activate", self._run,
+                               nautilus_logic.repeat_command(again.id, paths))
+                items.append(repeat)
+            return items
         except Exception:
             logging.getLogger("vert.nautilus").exception("menu failed")
             return []
 
     def _activate(self, _item, paths):
+        self._run(_item, nautilus_logic.pick_command(paths))
+
+    def _run(self, _item, argv):
         try:
-            subprocess.Popen(nautilus_logic.pick_command(paths), start_new_session=True,
+            subprocess.Popen(argv, start_new_session=True,
                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                              stderr=subprocess.DEVNULL)
         except Exception:
