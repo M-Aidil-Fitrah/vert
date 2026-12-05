@@ -281,4 +281,26 @@ def test_new_defaults_join_their_group(xdg):
     p.write_text(json.dumps(_old_file({"to-mp3", "to-aac", "to-png"})))
     cfg, _w = presets.load()
     ids = [x.id for x in cfg.presets]
-    assert ids.index("to-wav") < ids.index("to-png")  # audio defaults stay with audio
+    # a later audio built-in joins the audio group, before the image presets
+    assert ids.index("normalize-audio") < ids.index("to-png")
+
+
+
+def test_upgrade_from_v03_does_not_resurrect_deleted_builtin(xdg):
+    from vert.presets import RELEASE_DEFAULTS
+    v03 = set(RELEASE_DEFAULTS[-1])
+    p = presets.config_path()
+    p.parent.mkdir(parents=True)
+    p.write_text(json.dumps(_old_file(v03 - {"to-gif"})))  # a 0.3 user deleted To GIF
+    cfg, _w = presets.load()
+    assert "to-gif" not in [x.id for x in cfg.presets]
+
+
+def test_upgrade_from_v01_gets_later_builtins_but_not_deleted_v01_ones(xdg):
+    from vert.presets import RELEASE_DEFAULTS
+    v01 = set(RELEASE_DEFAULTS[0])
+    p = presets.config_path()
+    p.parent.mkdir(parents=True)
+    p.write_text(json.dumps(_old_file(v01 - {"to-wav"})))
+    ids = [x.id for x in presets.load()[0].presets]
+    assert "compress-zip" in ids and "merge-pdf" in ids and "to-wav" not in ids

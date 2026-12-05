@@ -20,6 +20,42 @@ Backend = Literal["ffmpeg", "image", "document", "pdf", "img2pdf", "pandoc", "pd
 ANY = "any"
 
 
+# Built-in preset ids each release shipped. A file written before
+# known_defaults existed is dated by the newest generation it contains.
+RELEASE_DEFAULTS: tuple[tuple[str, ...], ...] = (
+    (  # v0.1.0
+        "to-mp3", "to-aac", "to-ogg", "to-flac", "to-wav", "to-mp4", "to-webm", "to-mkv",
+        "to-gif", "compress-video", "to-jpg", "to-png", "to-webp", "to-ico", "shrink-50",
+        "images-to-pdf", "office-to-pdf", "pdf-to-png",
+    ),
+    (  # v0.2.0
+        "to-mp3", "to-aac", "to-ogg", "to-flac", "to-wav", "normalize-audio", "to-mp4",
+        "to-webm", "to-mkv", "to-gif", "compress-video", "whatsapp-video", "remove-audio",
+        "to-jpg", "to-png", "to-webp", "to-ico", "shrink-50", "images-to-pdf", "webp-to-jpg",
+        "webp-to-png", "office-to-pdf", "pdf-to-png", "merge-pdf", "compress-pdf",
+        "pdf-to-text", "md-to-pdf", "md-to-html", "md-to-docx", "txt-to-pdf", "txt-to-docx",
+    ),
+    (  # v0.3.0
+        "to-mp3", "to-aac", "to-ogg", "to-flac", "to-wav", "normalize-audio", "to-mp4",
+        "to-webm", "to-mkv", "to-gif", "compress-video", "whatsapp-video", "remove-audio",
+        "to-jpg", "to-png", "to-webp", "to-ico", "shrink-50", "images-to-pdf", "webp-to-jpg",
+        "webp-to-png", "heic-to-jpg", "svg-to-png", "to-avif", "office-to-pdf", "pdf-to-png",
+        "merge-pdf", "compress-pdf", "pdf-to-text", "split-pdf", "rotate-pdf", "protect-pdf",
+        "pdf-to-word", "md-to-pdf", "md-to-html", "md-to-docx", "txt-to-pdf", "txt-to-docx",
+        "xlsx-to-csv", "csv-to-xlsx", "compress-zip", "extract-here",
+    ),
+)
+
+
+def _legacy_known(present: set) -> set:
+    """Built-ins a file without known_defaults had already been given."""
+    known: set = set()
+    for generation in RELEASE_DEFAULTS:
+        if present & (set(generation) - known) or not known:
+            known |= set(generation)
+    return known
+
+
 class PresetError(ValueError):
     pass
 
@@ -213,7 +249,10 @@ def _group_key(p: Preset) -> str:
 def add_new_defaults(cfg: Config) -> bool:
     """Give an existing file the built-in presets added by newer releases."""
     defaults = _translated_defaults().presets
-    known = set(cfg.settings.known_defaults) | {p.id for p in cfg.presets}
+    present = {p.id for p in cfg.presets}
+    known = set(cfg.settings.known_defaults) | present
+    if not cfg.settings.known_defaults:
+        known |= _legacy_known(present)
     added = False
     for d in defaults:
         if d.id in known:
