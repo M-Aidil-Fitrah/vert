@@ -89,6 +89,8 @@ class SettingsWindow(Gtk.ApplicationWindow):
         drop = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
         drop.connect("drop", self._on_drop)
         self.add_controller(drop)
+        if not self.cfg.settings.welcome_done:
+            GLib.idle_add(self._show_welcome)
         # After installing in a terminal, coming back to Vert refreshes the status.
         self.install_pending = False
         self.connect("notify::is-active", self._on_active)
@@ -176,6 +178,17 @@ class SettingsWindow(Gtk.ApplicationWindow):
         new = ops.new_preset(self.cfg, group)
         self._save()
         self._select(new)
+
+    def _show_welcome(self) -> bool:
+        from vert.ui.welcome import WelcomeWindow
+        missing = sum(1 for ok in self.status.binaries.values() if not ok)
+
+        def done():
+            self.cfg.settings.welcome_done = True
+            self._save()
+
+        WelcomeWindow(self, missing, done, lambda: self.general_btn.set_active(True)).present()
+        return False
 
     def _on_drop(self, _target, value, _x, _y) -> bool:
         import subprocess
