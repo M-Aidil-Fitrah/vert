@@ -4,6 +4,7 @@ vert_sources = files(
   'vert/i18n.py',
   'vert/main.py',
   'vert/mime.py',
+  'vert/naming.py',
   'vert/presets.py',
 )
 
