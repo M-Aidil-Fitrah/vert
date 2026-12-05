@@ -3,7 +3,7 @@ from datetime import date
 from pathlib import Path
 
 from vert.deps import DepStatus
-from vert.engine import ffmpeg
+from vert.engine import document, ffmpeg, image
 from vert.engine.job import Job
 from vert.naming import render_name, temp_path, unique_path
 from vert.presets import Preset
@@ -26,6 +26,11 @@ def _final_path(preset: Preset, src: Path, today: date, reserved: set) -> Path:
 def plan_jobs(preset: Preset, files: list[Path], st: DepStatus, today: date) -> list[Job]:
     files = [Path(f).absolute() for f in files]
     reserved: set = set()
+    if preset.backend == "img2pdf" and preset.options.get("combine") and files:
+        final = _final_path(preset, files[0], today, reserved)
+        tmp = temp_path(final)
+        argv = document.build_images_to_pdf(files, tmp, st.img2pdf)
+        return [Job(preset, files, final, argv, tmp, "img2pdf")]
     jobs = []
     for src in files:
         final = _final_path(preset, src, today, reserved)
@@ -34,6 +39,17 @@ def plan_jobs(preset: Preset, files: list[Path], st: DepStatus, today: date) -> 
             argv = ffmpeg.build(preset, src, tmp, st.h264_encoder)
             jobs.append(Job(preset, [src], final, argv, tmp, "ffmpeg",
                             ffmpeg.probe_duration(src)))
+        elif preset.backend == "image":
+            jobs.append(Job(preset, [src], final, image.build(preset, src, tmp), tmp, "image"))
+        elif preset.backend == "img2pdf":
+            argv = document.build_images_to_pdf([src], tmp, st.img2pdf)
+            jobs.append(Job(preset, [src], final, argv, tmp, "img2pdf"))
+        elif preset.backend == "document":
+            jobs.append(Job(preset, [src], final, document.build_office(src, tmp), tmp,
+                            "document"))
+        elif preset.backend == "pdf":
+            jobs.append(Job(preset, [src], final, document.build_pdf_to_png(preset, src, tmp),
+                            tmp, "pdf"))
         else:
-            raise NotImplementedError(preset.backend)
+            raise ValueError(f"unknown backend {preset.backend}")
     return jobs
