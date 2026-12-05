@@ -103,3 +103,10 @@ def test_describe_joins_kinds():
         "Converts audio and video files to MP3."
     assert describe(_get(presets.load_defaults(), "shrink-50")) == \
         "Works on image files and keeps their format."
+
+
+def test_text_kinds_group_as_documents():
+    p = presets.parse({"version": 1, "settings": {}, "presets": [
+        {"id": "m", "name": "M", "inputs": ["markdown"], "backend": "pandoc", "output": "html"}]}
+    ).presets[0]
+    assert ops.group_of(p) == "documents"

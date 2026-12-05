@@ -11,10 +11,11 @@ from vert.i18n import _
 from vert.mime import CATEGORIES, Category
 
 SCHEMA_VERSION = 1
-BACKENDS = ("ffmpeg", "image", "document", "pdf", "img2pdf")
+BACKENDS = ("ffmpeg", "image", "document", "pdf", "img2pdf", "pandoc", "pdftool", "pdfmerge")
 AFTER_ACTIONS = ("keep", "trash", "move")
 
-Backend = Literal["ffmpeg", "image", "document", "pdf", "img2pdf"]
+Backend = Literal["ffmpeg", "image", "document", "pdf", "img2pdf", "pandoc", "pdftool",
+                  "pdfmerge"]
 
 
 class PresetError(ValueError):
@@ -41,6 +42,8 @@ class Preset:
     filename: str = "{name}.{ext}"
     output_dir: Optional[str] = None
     after: AfterAction = field(default_factory=AfterAction)
+    min_files: int = 1
+    extensions: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -100,6 +103,13 @@ def _parse_preset(d: dict) -> Preset:
     output_dir = d.get("output_dir")
     if output_dir is not None and not isinstance(output_dir, str):
         raise PresetError(f"preset '{pid}' output_dir must be text")
+    min_files = d.get("min_files", 1)
+    if not isinstance(min_files, int) or isinstance(min_files, bool) or min_files < 1:
+        raise PresetError(f"preset '{pid}' min_files must be a whole number of 1 or more")
+    extensions = d.get("extensions") or []
+    if not isinstance(extensions, list) or not all(
+            isinstance(e, str) and e.startswith(".") and len(e) > 1 for e in extensions):
+        raise PresetError(f"preset '{pid}' extensions must look like [\".webp\"]")
     return Preset(
         id=pid,
         name=_req(d, "name", str),
@@ -113,6 +123,8 @@ def _parse_preset(d: dict) -> Preset:
         filename=d.get("filename") or "{name}.{ext}",
         output_dir=output_dir,
         after=AfterAction(action=action, move_to=move_to),
+        min_files=min_files,
+        extensions=[e.lower() for e in extensions],
     )
 
 
@@ -219,8 +231,18 @@ def pop_restore_warning() -> Optional[str]:
     return message or None
 
 
-def matching_presets(cfg: Config, categories: set[Category]) -> list[Preset]:
+def matching_presets(cfg: Config, categories: set[Category], n_files: int = 1,
+                     suffixes: Optional[set[str]] = None) -> list[Preset]:
+    """Enabled presets that accept every selected file, in the user's order."""
     if not categories:
         return []
-    return [p for p in cfg.presets if p.enabled and categories <= set(p.inputs)]
+    suffixes = {s.lower() for s in suffixes or set()}
+    out = []
+    for p in cfg.presets:
+        if not p.enabled or not categories <= set(p.inputs) or n_files < p.min_files:
+            continue
+        if p.extensions and not (suffixes and suffixes <= set(p.extensions)):
+            continue
+        out.append(p)
+    return out
 

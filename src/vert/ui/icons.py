@@ -7,6 +7,8 @@ _ICONS = {
     "image": "image-x-generic-symbolic",
     "office": "x-office-document-symbolic",
     "pdf": "x-office-document-symbolic",
+    "markdown": "text-x-generic-symbolic",
+    "text": "text-x-generic-symbolic",
 }
 
 

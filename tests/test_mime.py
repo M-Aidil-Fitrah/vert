@@ -12,7 +12,10 @@ from vert import mime
     ("d.docx", "office"),
     ("e.odt", "office"),
     ("f.pdf", "pdf"),
-    ("g.txt", None),
+    ("g.txt", "text"),
+    ("notes.md", "markdown"),
+    ("README.markdown", "markdown"),
+    ("data.csv", None),
     ("h", None),
 ])
 def test_category_for_path(name, cat):
@@ -26,7 +29,9 @@ def test_category_for_path(name, cat):
     ("application/vnd.ms-powerpoint", "office"),
     ("application/vnd.oasis.opendocument.spreadsheet", "office"),
     ("application/pdf", "pdf"),
-    ("text/plain", None),
+    ("text/plain", "text"),
+    ("text/markdown", "markdown"),
+    ("text/html", None),
 ])
 def test_category_for_mime(m, cat):
     assert mime.category_for_mime(m) == cat

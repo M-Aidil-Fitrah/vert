@@ -23,7 +23,7 @@ def test_candidates_for_mixed_selection_is_empty(xdg, all_tools):
 
 
 def test_candidates_for_unknown_type_is_empty(xdg, all_tools):
-    assert pick.candidates([Path("/p/a.txt")]) == []
+    assert pick.candidates([Path("/p/a.csv")]) == []
 
 
 def test_candidates_skip_unavailable(xdg, all_tools):

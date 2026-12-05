@@ -10,6 +10,7 @@ HUB_MAX = 18
 
 def candidates(files: list[Path]) -> list[presets.Preset]:
     categories = set()
+    suffixes = {f.suffix.lower() for f in files}
     for f in files:
         cat = category_for_path(f)
         if cat is None:
@@ -17,7 +18,7 @@ def candidates(files: list[Path]) -> list[presets.Preset]:
         categories.add(cat)
     cfg, _warning = presets.load()
     status = deps.cached()
-    return [p for p in presets.matching_presets(cfg, categories)
+    return [p for p in presets.matching_presets(cfg, categories, len(files), suffixes)
             if deps.preset_available(p, status)[0]]
 
 

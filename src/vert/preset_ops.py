@@ -21,7 +21,7 @@ _NEW = {
 
 def group_of(preset: Preset) -> str:
     first = preset.inputs[0]
-    return "documents" if first in ("office", "pdf") else first
+    return "documents" if first in ("office", "pdf", "markdown", "text") else first
 
 
 def grouped(cfg: Config) -> dict[str, list[Preset]]:

@@ -167,3 +167,29 @@ def test_restore_warning_survives_until_settings_reads_it(xdg):
     pending = presets.pop_restore_warning()
     assert pending and "restored" in pending
     assert presets.pop_restore_warning() is None
+
+
+def test_min_files_and_extensions_parse():
+    cfg = presets.parse(_raw_config(_raw_preset(min_files=2, extensions=[".WebP"])))
+    assert cfg.presets[0].min_files == 2
+    assert cfg.presets[0].extensions == [".webp"]
+
+
+@pytest.mark.parametrize("bad", [{"min_files": 0}, {"min_files": "2"}, {"extensions": "webp"},
+                                 {"extensions": ["webp"]}])
+def test_bad_min_files_or_extensions_rejected(bad):
+    with pytest.raises(presets.PresetError):
+        presets.parse(_raw_config(_raw_preset(**bad)))
+
+
+def test_matching_respects_min_files():
+    cfg = presets.parse(_raw_config(_raw_preset(id="merge", inputs=["pdf"], min_files=2)))
+    assert presets.matching_presets(cfg, {"pdf"}, n_files=1) == []
+    assert [p.id for p in presets.matching_presets(cfg, {"pdf"}, n_files=2)] == ["merge"]
+
+
+def test_matching_respects_extensions():
+    cfg = presets.parse(_raw_config(_raw_preset(id="w", inputs=["image"], extensions=[".webp"])))
+    assert presets.matching_presets(cfg, {"image"}, suffixes={".png"}) == []
+    assert presets.matching_presets(cfg, {"image"}, suffixes={".webp"})
+    assert presets.matching_presets(cfg, {"image"}, suffixes={".webp", ".png"}) == []

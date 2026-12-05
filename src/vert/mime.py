@@ -3,8 +3,9 @@ import mimetypes
 from pathlib import Path
 from typing import Literal, Optional
 
-Category = Literal["audio", "video", "image", "office", "pdf"]
-CATEGORIES: tuple[Category, ...] = ("audio", "video", "image", "office", "pdf")
+Category = Literal["audio", "video", "image", "office", "pdf", "markdown", "text"]
+CATEGORIES: tuple[Category, ...] = ("audio", "video", "image", "office", "pdf", "markdown",
+                                    "text")
 
 _OFFICE_EXACT = {
     "application/msword",
@@ -28,6 +29,9 @@ _EXTRA = {
     ".flac": "audio/flac",
     ".mkv": "video/x-matroska",
     ".webm": "video/webm",
+    ".md": "text/markdown",
+    ".markdown": "text/markdown",
+    ".txt": "text/plain",
 }
 
 
@@ -37,6 +41,10 @@ def category_for_mime(mime: str) -> Optional[Category]:
         return "office"
     if mime == "application/pdf":
         return "pdf"
+    if mime in ("text/markdown", "text/x-markdown"):
+        return "markdown"
+    if mime == "text/plain":
+        return "text"
     major = mime.split("/", 1)[0]
     if major in ("audio", "video", "image"):
         return major  # type: ignore[return-value]

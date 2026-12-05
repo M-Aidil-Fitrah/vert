@@ -20,13 +20,16 @@ ROTATIONS = ["0", "90", "180", "270"]
 CATEGORY_LABELS = {
     "audio": lambda: _("Audio"), "video": lambda: _("Video"), "image": lambda: _("Images"),
     "office": lambda: _("Office"), "pdf": lambda: "PDF",
+    "markdown": lambda: "Markdown", "text": lambda: _("Text"),
 }
 KIND_WORDS = {
     "audio": lambda: _("audio"), "video": lambda: _("video"), "image": lambda: _("image"),
     "office": lambda: _("office"), "pdf": lambda: "PDF",
+    "markdown": lambda: "Markdown", "text": lambda: _("text"),
 }
 SAMPLE = {"audio": "meeting.m4a", "video": "holiday.mp4", "image": "photo.png",
-          "office": "letter.docx", "pdf": "book.pdf"}
+          "office": "letter.docx", "pdf": "book.pdf", "markdown": "notes.md",
+          "text": "notes.txt"}
 
 
 def _join(words: list[str]) -> str:
