@@ -202,7 +202,7 @@ def test_specific_extension_preset_hides_generic_twin():
         _raw_preset(id="webp-to-jpg", inputs=["image"], backend="image", output="jpg",
                     extensions=[".webp"])))
     webp = [p.id for p in presets.matching_presets(cfg, {"image"}, suffixes={".webp"})]
-    assert webp == ["to-webp", "webp-to-jpg"]
+    assert webp == ["webp-to-jpg"]  # to-webp hidden: already WebP
     png = [p.id for p in presets.matching_presets(cfg, {"image"}, suffixes={".png"})]
     assert png == ["to-jpg", "to-webp"]
 
@@ -214,3 +214,15 @@ def test_v02_default_presets_exist():
             "webp-to-jpg", "webp-to-png"} <= ids
     merge = next(p for p in presets.load_defaults().presets if p.id == "merge-pdf")
     assert merge.min_files == 2
+
+
+def test_same_format_conversion_is_hidden():
+    cfg = presets.parse(_raw_config(
+        _raw_preset(id="to-webp", inputs=["image"], backend="image", output="webp"),
+        _raw_preset(id="small-webp", inputs=["image"], backend="image", output="webp",
+                    filename="{name}-small.{ext}"),
+        _raw_preset(id="to-png", inputs=["image"], backend="image", output="png")))
+    ids = [p.id for p in presets.matching_presets(cfg, {"image"}, suffixes={".webp"})]
+    assert ids == ["small-webp", "to-png"]
+    mixed = [p.id for p in presets.matching_presets(cfg, {"image"}, suffixes={".webp", ".jpg"})]
+    assert "to-webp" in mixed
