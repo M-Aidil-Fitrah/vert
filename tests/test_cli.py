@@ -30,3 +30,23 @@ def test_cli_missing_file(tmp_path, xdg, capsys):
     assert main.main(["convert", "--preset", "to-mp3", "--no-ui",
                       str(tmp_path / "gone.wav")]) == 2
     assert "gone.wav" in capsys.readouterr().err
+
+
+def test_prepare_convert_reports_bad_output_instead_of_raising(tmp_path, xdg):
+    import json
+    from vert import presets
+    cfg, _ = presets.load()
+    data = presets.to_dict(cfg)
+    data["presets"][0]["output"] = "xyz"
+    presets.config_path().write_text(json.dumps(data))
+    f = tmp_path / "a.wav"
+    f.touch()
+    result = main.prepare_convert(data["presets"][0]["id"], [str(f)])
+    assert isinstance(result, str) and "xyz" in result
+
+
+def test_convert_ui_failure_is_shown(tmp_path, xdg, monkeypatch):
+    shown = []
+    monkeypatch.setattr(main, "_notify_error", shown.append)
+    assert main.main(["convert", "--preset", "nope", str(tmp_path / "a.wav")]) == 2
+    assert shown and "nope" in shown[0]

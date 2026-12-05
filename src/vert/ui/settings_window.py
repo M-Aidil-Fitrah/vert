@@ -22,6 +22,8 @@ class SettingsWindow(Gtk.ApplicationWindow):
         super().__init__(application=app, title="Vert", default_width=740, default_height=470)
         self.add_css_class("vert-window")
         self.cfg, warning = presets.load()
+        pending = presets.pop_restore_warning()
+        warning = warning or pending
         self.status = deps.cached()
 
         header = Gtk.HeaderBar()

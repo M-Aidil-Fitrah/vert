@@ -47,8 +47,27 @@ def prepare_convert(preset_id: str, files: list[str]):
         return reason
     try:
         return cfg, engine.plan_jobs(preset, paths, status, date.today())
-    except presets.PresetError as exc:
+    except ValueError as exc:  # PresetError included
         return str(exc)
+
+
+def _notify_error(message: str) -> None:
+    """Show a failure the user would otherwise never see (no terminal attached)."""
+    try:
+        import gi
+        gi.require_version("Gio", "2.0")
+        from gi.repository import Gio
+
+        from vert.i18n import _
+
+        app = Gio.Application(application_id=config.APP_ID + ".Error",
+                              flags=Gio.ApplicationFlags.NON_UNIQUE)
+        app.register(None)
+        note = Gio.Notification.new(_("Vert could not convert"))
+        note.set_body(message)
+        app.send_notification(None, note)
+    except Exception:
+        pass
 
 
 def _convert_headless(cfg, jobs) -> int:
@@ -147,6 +166,8 @@ def main(argv: list[str]) -> int:
     if args.command == "convert":
         prepared = prepare_convert(args.preset, args.files)
         if isinstance(prepared, str):
+            if not args.no_ui:
+                _notify_error(prepared)
             return _fail(prepared)
         cfg, jobs = prepared
         if args.no_ui:
