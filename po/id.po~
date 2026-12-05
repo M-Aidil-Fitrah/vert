@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vert\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 22:27+0700\n"
+"POT-Creation-Date: 2026-12-05 22:36+0700\n"
 "PO-Revision-Date: 2026-12-05 22:27+0700\n"
 "Last-Translator: Muhammad Aidil Fitrah\n"
 "Language-Team: none\n"
@@ -56,7 +56,7 @@ msgstr "Preset tidak dikenal: {id}"
 msgid "File not found: {path}"
 msgstr "File tidak ditemukan: {path}"
 
-#: src/vert/main.py:91
+#: src/vert/main.py:131
 msgid "No conversion is available for these files"
 msgstr "Tidak ada konversi yang tersedia untuk file ini"
 
@@ -80,7 +80,9 @@ msgstr[0] "{n} file"
 msgid ""
 "Your presets could not be read ({error}). Defaults were restored; the old "
 "file was kept as {file}."
-msgstr "Preset tidak bisa dibaca ({error}). Preset bawaan dipulihkan; file lama disimpan sebagai {file}."
+msgstr ""
+"Preset tidak bisa dibaca ({error}). Preset bawaan dipulihkan; file lama "
+"disimpan sebagai {file}."
 
 #: src/vert/engine/runner.py:55 src/vert/engine/runner.py:64
 msgid "Not enough disk space"
@@ -104,16 +106,16 @@ msgstr "Berhasil dikonversi, tapi file asli tidak bisa diproses: {error}"
 msgid "LibreOffice did not produce a PDF"
 msgstr "LibreOffice tidak menghasilkan PDF"
 
-#: src/vert/ui/donut.py:87
+#: src/vert/ui/donut.py:92
 msgid "More"
 msgstr "Lainnya"
 
-#: src/vert/ui/donut.py:87
+#: src/vert/ui/donut.py:92
 #, python-brace-format
 msgid "{n} more"
 msgstr "{n} lagi"
 
-#: src/vert/ui/donut.py:199
+#: src/vert/ui/donut.py:248
 msgid "Esc to cancel"
 msgstr "Esc untuk batal"
 
@@ -244,3 +246,348 @@ msgstr "PDF ke gambar"
 #: src/vert/i18n_defaults.py:36
 msgid "per page"
 msgstr "per halaman"
+
+#: nautilus/vert_nautilus.py.in:52
+msgid "Convert with Vert"
+msgstr "Konversi dengan Vert"
+
+#: src/vert/ui/progress_text.py:13
+#, python-brace-format
+msgid "{done} of {total} done"
+msgstr "{done} dari {total} selesai"
+
+#: src/vert/ui/progress_text.py:14
+msgid "{n} done"
+msgstr "{n} selesai"
+
+#: src/vert/ui/progress_text.py:16 src/vert/ui/progress_text.py:45
+msgid "{n} failed"
+msgstr "{n} gagal"
+
+#: src/vert/ui/progress_text.py:24 src/vert/ui/general_page.py:42
+msgid "Converting"
+msgstr "Mengonversi"
+
+#: src/vert/ui/progress_text.py:26
+msgid "Waiting"
+msgstr "Menunggu"
+
+#: src/vert/ui/progress_text.py:27
+msgid "Done"
+msgstr "Selesai"
+
+#: src/vert/ui/progress_text.py:28
+msgid "Failed"
+msgstr "Gagal"
+
+#: src/vert/ui/progress_text.py:29
+msgid "Cancelled"
+msgstr "Dibatalkan"
+
+#: src/vert/ui/progress_text.py:43
+msgid "{n} file converted"
+msgid_plural "{n} files converted"
+msgstr[0] "{n} file dikonversi"
+
+#: src/vert/ui/progress_window.py:48
+msgid "Show log"
+msgstr "Lihat log"
+
+#: src/vert/ui/progress_window.py:92
+#, python-brace-format
+msgid "Converting to {format}"
+msgstr "Mengonversi ke {format}"
+
+#: src/vert/ui/progress_window.py:113
+msgid "Cancel"
+msgstr "Batalkan"
+
+#: src/vert/ui/progress_window.py:115
+msgid "Open folder"
+msgstr "Buka folder"
+
+#: src/vert/ui/progress_window.py:150
+msgid "Close"
+msgstr "Tutup"
+
+#: src/vert/ui/sidebar.py:15 src/vert/ui/preset_editor.py:21
+msgid "Audio"
+msgstr "Audio"
+
+#: src/vert/ui/sidebar.py:16 src/vert/ui/preset_editor.py:21
+msgid "Video"
+msgstr "Video"
+
+#: src/vert/ui/sidebar.py:17 src/vert/ui/preset_editor.py:21
+msgid "Images"
+msgstr "Gambar"
+
+#: src/vert/ui/sidebar.py:18
+msgid "Documents"
+msgstr "Dokumen"
+
+#: src/vert/ui/sidebar.py:26
+msgid "disabled"
+msgstr "nonaktif"
+
+#: src/vert/ui/sidebar.py:27
+msgid "same"
+msgstr "sama"
+
+#: src/vert/ui/sidebar.py:50
+msgid "Add preset"
+msgstr "Tambah preset"
+
+#: src/vert/ui/sidebar.py:144
+msgid "Duplicate"
+msgstr "Duplikat"
+
+#: src/vert/ui/sidebar.py:144
+msgid "Move up"
+msgstr "Naikkan"
+
+#: src/vert/ui/sidebar.py:145
+msgid "Move down"
+msgstr "Turunkan"
+
+#: src/vert/ui/sidebar.py:145
+msgid "Reset to default"
+msgstr "Kembalikan ke bawaan"
+
+#: src/vert/ui/sidebar.py:146
+msgid "Delete"
+msgstr "Hapus"
+
+#: src/vert/ui/preset_editor.py:22
+msgid "Office"
+msgstr "Office"
+
+#: src/vert/ui/preset_editor.py:25
+msgid "audio"
+msgstr "audio"
+
+#: src/vert/ui/preset_editor.py:25
+msgid "video"
+msgstr "video"
+
+#: src/vert/ui/preset_editor.py:25
+msgid "image"
+msgstr "gambar"
+
+#: src/vert/ui/preset_editor.py:26
+msgid "office"
+msgstr "office"
+
+#: src/vert/ui/preset_editor.py:35
+#, python-brace-format
+msgid "{first} and {last}"
+msgstr "{first} dan {last}"
+
+#: src/vert/ui/preset_editor.py:41
+#, python-brace-format
+msgid "Works on {kinds} files and keeps their format."
+msgstr "Untuk file {kinds}, formatnya tetap sama."
+
+#: src/vert/ui/preset_editor.py:42
+#, python-brace-format
+msgid "Converts {kinds} files to {fmt}."
+msgstr "Mengubah file {kinds} menjadi {fmt}."
+
+#: src/vert/ui/preset_editor.py:127
+msgid "Show in the format ring"
+msgstr "Tampilkan di donat format"
+
+#: src/vert/ui/preset_editor.py:141
+msgid "Shown for"
+msgstr "Muncul untuk"
+
+#: src/vert/ui/preset_editor.py:143
+msgid "Output"
+msgstr "Hasil"
+
+#: src/vert/ui/preset_editor.py:145
+msgid "After converting"
+msgstr "Setelah selesai"
+
+#: src/vert/ui/preset_editor.py:170
+msgid "File types"
+msgstr "Jenis file"
+
+#: src/vert/ui/preset_editor.py:170
+msgid "The preset only appears for these files."
+msgstr "Preset hanya muncul untuk file ini."
+
+#: src/vert/ui/preset_editor.py:199 src/vert/ui/preset_editor.py:202
+#: src/vert/ui/preset_editor.py:214
+msgid "Quality"
+msgstr "Kualitas"
+
+#: src/vert/ui/preset_editor.py:203
+msgid "0 is smallest, 10 is best."
+msgstr "0 paling kecil, 10 paling bagus."
+
+#: src/vert/ui/preset_editor.py:205
+msgid "Quality (CRF)"
+msgstr "Kualitas (CRF)"
+
+#: src/vert/ui/preset_editor.py:206
+msgid "Lower is better quality and bigger files."
+msgstr "Makin kecil, kualitas makin bagus dan file makin besar."
+
+#: src/vert/ui/preset_editor.py:207 src/vert/ui/preset_editor.py:211
+#: src/vert/ui/preset_editor.py:215
+msgid "Resize"
+msgstr "Ubah ukuran"
+
+#: src/vert/ui/preset_editor.py:208
+msgid "Width:height, -2 keeps the ratio. Empty keeps the size."
+msgstr "Lebar:tinggi, -2 menjaga rasio. Kosongkan untuk ukuran asli."
+
+#: src/vert/ui/preset_editor.py:210
+msgid "Frames per second"
+msgstr "Frame per detik"
+
+#: src/vert/ui/preset_editor.py:216
+msgid "A percentage or a size such as 1920x1080."
+msgstr "Persentase atau ukuran seperti 1920x1080."
+
+#: src/vert/ui/preset_editor.py:217
+msgid "Rotate"
+msgstr "Putar"
+
+#: src/vert/ui/preset_editor.py:222
+msgid "Remove metadata"
+msgstr "Hapus metadata"
+
+#: src/vert/ui/preset_editor.py:222
+msgid "Drops camera and location data."
+msgstr "Membuang data kamera dan lokasi."
+
+#: src/vert/ui/preset_editor.py:224
+msgid "Resolution (DPI)"
+msgstr "Resolusi (DPI)"
+
+#: src/vert/ui/preset_editor.py:229
+msgid "Combine into one PDF"
+msgstr "Gabung jadi satu PDF"
+
+#: src/vert/ui/preset_editor.py:241
+#, python-brace-format
+msgid "{src} becomes {dst}"
+msgstr "{src} menjadi {dst}"
+
+#: src/vert/ui/preset_editor.py:249
+msgid "File name"
+msgstr "Nama file"
+
+#: src/vert/ui/preset_editor.py:254
+msgid "Save next to the original again"
+msgstr "Simpan di samping file asli lagi"
+
+#: src/vert/ui/preset_editor.py:267
+msgid "Save to"
+msgstr "Simpan di"
+
+#: src/vert/ui/preset_editor.py:271
+msgid "Same folder"
+msgstr "Folder yang sama"
+
+#: src/vert/ui/preset_editor.py:275
+msgid "Choose a folder"
+msgstr "Pilih folder"
+
+#: src/vert/ui/preset_editor.py:294
+msgid "Keep"
+msgstr "Biarkan"
+
+#: src/vert/ui/preset_editor.py:294
+msgid "Move to Trash"
+msgstr "Ke Trash"
+
+#: src/vert/ui/preset_editor.py:295
+msgid "Move…"
+msgstr "Pindahkan…"
+
+#: src/vert/ui/preset_editor.py:319
+msgid "Originals are never deleted permanently."
+msgstr "File asli tidak pernah dihapus permanen."
+
+#: src/vert/ui/preset_editor.py:321
+#, python-brace-format
+msgid "Moved to {folder}"
+msgstr "Dipindah ke {folder}"
+
+#: src/vert/ui/preset_editor.py:322
+msgid "Original file"
+msgstr "File asli"
+
+#: src/vert/ui/general_page.py:33 src/vert/ui/settings_window.py:33
+msgid "General"
+msgstr "Umum"
+
+#: src/vert/ui/general_page.py:37
+msgid "Automatic"
+msgstr "Otomatis"
+
+#: src/vert/ui/general_page.py:43
+msgid "Files at the same time"
+msgstr "File sekaligus"
+
+#: src/vert/ui/general_page.py:44
+msgid "Automatic uses one per processor core."
+msgstr "Otomatis memakai satu per inti prosesor."
+
+#: src/vert/ui/general_page.py:45
+msgid "Notify when finished"
+msgstr "Beri notifikasi saat selesai"
+
+#: src/vert/ui/general_page.py:53
+#, python-brace-format
+msgid "Install with: sudo dnf install {pkg}"
+msgstr "Install dengan: sudo dnf install {pkg}"
+
+#: src/vert/ui/general_page.py:59
+msgid "H.264 video encoder"
+msgstr "Encoder video H.264"
+
+#: src/vert/ui/general_page.py:60
+msgid "Install ffmpeg from RPM Fusion for MP4 output."
+msgstr "Install ffmpeg dari RPM Fusion untuk hasil MP4."
+
+#: src/vert/ui/general_page.py:61
+msgid "Converters"
+msgstr "Konverter"
+
+#: src/vert/ui/general_page.py:63
+msgid "Check again"
+msgstr "Cek lagi"
+
+#: src/vert/ui/settings_window.py:69
+#, python-brace-format
+msgid "Could not save presets: {error}"
+msgstr "Preset tidak bisa disimpan: {error}"
+
+#: src/vert/preset_ops.py:38
+msgid "A preset needs a name"
+msgstr "Preset butuh nama"
+
+#: src/vert/preset_ops.py:45
+msgid "A preset needs at least one file type"
+msgstr "Preset butuh minimal satu jenis file"
+
+#: src/vert/preset_ops.py:60
+msgid "Unknown action"
+msgstr "Aksi tidak dikenal"
+
+#: src/vert/preset_ops.py:62
+msgid "Choose a folder to move originals to first"
+msgstr "Pilih dulu folder tujuan file asli"
+
+#: src/vert/preset_ops.py:98
+#, python-brace-format
+msgid "{name} (copy)"
+msgstr "{name} (salinan)"
+
+#: src/vert/preset_ops.py:130
+msgid "New preset"
+msgstr "Preset baru"

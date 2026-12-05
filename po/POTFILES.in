@@ -14,3 +14,5 @@ src/vert/ui/preset_editor.py
 src/vert/ui/general_page.py
 src/vert/ui/settings_window.py
 src/vert/preset_ops.py
+src/vert/ui/install_buttons.py
+src/vert/installer.py
