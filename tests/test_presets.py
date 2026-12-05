@@ -195,16 +195,12 @@ def test_matching_respects_extensions():
     assert presets.matching_presets(cfg, {"image"}, suffixes={".webp", ".png"}) == []
 
 
-def test_specific_extension_preset_hides_generic_twin():
-    cfg = presets.parse(_raw_config(
-        _raw_preset(id="to-jpg", inputs=["image"], backend="image", output="jpg"),
-        _raw_preset(id="to-webp", inputs=["image"], backend="image", output="webp"),
-        _raw_preset(id="webp-to-jpg", inputs=["image"], backend="image", output="jpg",
-                    extensions=[".webp"])))
+def test_specific_extension_preset_hides_builtin_twin():
+    cfg = presets.load_defaults()
     webp = [p.id for p in presets.matching_presets(cfg, {"image"}, suffixes={".webp"})]
-    assert webp == ["webp-to-jpg"]  # to-webp hidden: already WebP
+    assert "webp-to-jpg" in webp and "to-jpg" not in webp
     png = [p.id for p in presets.matching_presets(cfg, {"image"}, suffixes={".png"})]
-    assert png == ["to-jpg", "to-webp"]
+    assert "to-jpg" in png and "webp-to-jpg" not in png
 
 
 def test_v02_default_presets_exist():
@@ -216,13 +212,12 @@ def test_v02_default_presets_exist():
     assert merge.min_files == 2
 
 
-def test_same_format_conversion_is_hidden():
-    cfg = presets.parse(_raw_config(
-        _raw_preset(id="to-webp", inputs=["image"], backend="image", output="webp"),
-        _raw_preset(id="small-webp", inputs=["image"], backend="image", output="webp",
-                    filename="{name}-small.{ext}"),
-        _raw_preset(id="to-png", inputs=["image"], backend="image", output="png")))
-    ids = [p.id for p in presets.matching_presets(cfg, {"image"}, suffixes={".webp"})]
-    assert ids == ["small-webp", "to-png"]
-    mixed = [p.id for p in presets.matching_presets(cfg, {"image"}, suffixes={".webp", ".jpg"})]
+def test_same_format_builtin_conversion_is_hidden():
+    cfg = presets.load_defaults()
+    webp = [p.id for p in presets.matching_presets(cfg, {"image"}, suffixes={".webp"})]
+    assert "to-webp" not in webp
+    mixed = [p.id for p in presets.matching_presets(cfg, {"image"},
+                                                    suffixes={".webp", ".jpg"})]
     assert "to-webp" in mixed
+    pdf = [p.id for p in presets.matching_presets(cfg, {"pdf"}, suffixes={".pdf"})]
+    assert "compress-pdf" in pdf  # same format on purpose: custom file name

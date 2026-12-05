@@ -243,12 +243,27 @@ def matching_presets(cfg: Config, categories: set[Category], n_files: int = 1,
             continue
         if p.extensions and not (suffixes and suffixes <= set(p.extensions)):
             continue
-        # A plain "to X" conversion is pointless when every file already is X.
-        if (suffixes and suffixes == {"." + p.output} and p.filename == "{name}.{ext}"
+        # A built-in plain "to X" conversion is pointless when every file already is X.
+        if (suffixes and suffixes == {"." + p.output} and _is_builtin_plain(p)
                 and not p.extensions):
             continue
         out.append(p)
-    # A preset made for these exact extensions replaces its generic twin.
+    # A preset made for these exact extensions replaces its built-in generic twin.
     specific = {(p.backend, p.output) for p in out if p.extensions}
-    return [p for p in out if p.extensions or (p.backend, p.output) not in specific]
+    return [p for p in out if p.extensions or (p.backend, p.output) not in specific
+            or not _is_builtin_plain(p)]
+
+
+_BUILTIN: Optional[dict] = None
+
+
+def _is_builtin_plain(p: Preset) -> bool:
+    """True for an unmodified built-in format conversion (never a user's own preset)."""
+    global _BUILTIN
+    if _BUILTIN is None:
+        _BUILTIN = {d.id: d for d in load_defaults().presets}
+    default = _BUILTIN.get(p.id)
+    return (default is not None and p.filename == "{name}.{ext}"
+            and p.options == default.options and p.backend == default.backend
+            and p.output == default.output)
 
