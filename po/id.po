@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vert\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 23:10+0700\n"
+"POT-Creation-Date: 2026-12-05 23:11+0700\n"
 "PO-Revision-Date: 2026-12-05 22:27+0700\n"
 "Last-Translator: Muhammad Aidil Fitrah\n"
 "Language-Team: none\n"
@@ -521,7 +521,7 @@ msgid "The preset only appears for these files."
 msgstr "Preset hanya muncul untuk file ini."
 
 #: src/vert/ui/preset_editor.py:213 src/vert/ui/preset_editor.py:216
-#: src/vert/ui/preset_editor.py:228
+#: src/vert/ui/preset_editor.py:231
 msgid "Quality"
 msgstr "Kualitas"
 
@@ -530,97 +530,105 @@ msgid "0 is smallest, 10 is best."
 msgstr "0 paling kecil, 10 paling bagus."
 
 #: src/vert/ui/preset_editor.py:219
+msgid "Target size (MB)"
+msgstr "Ukuran target (MB)"
+
+#: src/vert/ui/preset_editor.py:220
+msgid "WhatsApp sends videos up to 16 MB."
+msgstr "WhatsApp mengirim video hingga 16 MB."
+
+#: src/vert/ui/preset_editor.py:222
 msgid "Quality (CRF)"
 msgstr "Kualitas (CRF)"
 
-#: src/vert/ui/preset_editor.py:220
+#: src/vert/ui/preset_editor.py:223
 msgid "Lower is better quality and bigger files."
 msgstr "Makin kecil, kualitas makin bagus dan file makin besar."
 
-#: src/vert/ui/preset_editor.py:221 src/vert/ui/preset_editor.py:225
-#: src/vert/ui/preset_editor.py:229
+#: src/vert/ui/preset_editor.py:224 src/vert/ui/preset_editor.py:228
+#: src/vert/ui/preset_editor.py:232
 msgid "Resize"
 msgstr "Ubah ukuran"
 
-#: src/vert/ui/preset_editor.py:222
+#: src/vert/ui/preset_editor.py:225
 msgid "Width:height, -2 keeps the ratio. Empty keeps the size."
 msgstr "Lebar:tinggi, -2 menjaga rasio. Kosongkan untuk ukuran asli."
 
-#: src/vert/ui/preset_editor.py:224
+#: src/vert/ui/preset_editor.py:227
 msgid "Frames per second"
 msgstr "Frame per detik"
 
-#: src/vert/ui/preset_editor.py:230
+#: src/vert/ui/preset_editor.py:233
 msgid "A percentage or a size such as 1920x1080."
 msgstr "Persentase atau ukuran seperti 1920x1080."
 
-#: src/vert/ui/preset_editor.py:231
+#: src/vert/ui/preset_editor.py:234
 msgid "Rotate"
 msgstr "Putar"
 
-#: src/vert/ui/preset_editor.py:236
+#: src/vert/ui/preset_editor.py:239
 msgid "Remove metadata"
 msgstr "Hapus metadata"
 
-#: src/vert/ui/preset_editor.py:236
+#: src/vert/ui/preset_editor.py:239
 msgid "Drops camera and location data."
 msgstr "Membuang data kamera dan lokasi."
 
-#: src/vert/ui/preset_editor.py:238
+#: src/vert/ui/preset_editor.py:241
 msgid "Resolution (DPI)"
 msgstr "Resolusi (DPI)"
 
-#: src/vert/ui/preset_editor.py:243
+#: src/vert/ui/preset_editor.py:246
 msgid "Combine into one PDF"
 msgstr "Gabung jadi satu PDF"
 
-#: src/vert/ui/preset_editor.py:255
+#: src/vert/ui/preset_editor.py:258
 #, python-brace-format
 msgid "{src} becomes {dst}"
 msgstr "{src} menjadi {dst}"
 
-#: src/vert/ui/preset_editor.py:263
+#: src/vert/ui/preset_editor.py:266
 msgid "File name"
 msgstr "Nama file"
 
-#: src/vert/ui/preset_editor.py:268
+#: src/vert/ui/preset_editor.py:271
 msgid "Save next to the original again"
 msgstr "Simpan di samping file asli lagi"
 
-#: src/vert/ui/preset_editor.py:281
+#: src/vert/ui/preset_editor.py:284
 msgid "Save to"
 msgstr "Simpan di"
 
-#: src/vert/ui/preset_editor.py:285
+#: src/vert/ui/preset_editor.py:288
 msgid "Same folder"
 msgstr "Folder yang sama"
 
-#: src/vert/ui/preset_editor.py:289
+#: src/vert/ui/preset_editor.py:292
 msgid "Choose a folder"
 msgstr "Pilih folder"
 
-#: src/vert/ui/preset_editor.py:308
+#: src/vert/ui/preset_editor.py:311
 msgid "Keep"
 msgstr "Biarkan"
 
-#: src/vert/ui/preset_editor.py:308
+#: src/vert/ui/preset_editor.py:311
 msgid "Move to Trash"
 msgstr "Ke Trash"
 
-#: src/vert/ui/preset_editor.py:309
+#: src/vert/ui/preset_editor.py:312
 msgid "Move…"
 msgstr "Pindahkan…"
 
-#: src/vert/ui/preset_editor.py:333
+#: src/vert/ui/preset_editor.py:336
 msgid "Originals are never deleted permanently."
 msgstr "File asli tidak pernah dihapus permanen."
 
-#: src/vert/ui/preset_editor.py:335
+#: src/vert/ui/preset_editor.py:338
 #, python-brace-format
 msgid "Moved to {folder}"
 msgstr "Dipindah ke {folder}"
 
-#: src/vert/ui/preset_editor.py:336
+#: src/vert/ui/preset_editor.py:339
 msgid "Original file"
 msgstr "File asli"
 

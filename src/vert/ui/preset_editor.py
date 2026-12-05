@@ -215,6 +215,9 @@ class PresetEditor(Gtk.Stack):
             elif out == "ogg":
                 rows.append(_row(_("Quality"), self._spin("quality", 0, 10, 5),
                                  _("0 is smallest, 10 is best.")))
+            elif out == "mp4" and "target_mb" in p.options:
+                rows.append(_row(_("Target size (MB)"), self._spin("target_mb", 5, 500, 15),
+                                 _("WhatsApp sends videos up to 16 MB.")))
             elif out in ("mp4", "webm"):
                 rows.append(_row(_("Quality (CRF)"), self._spin("video_crf", 0, 51, 23),
                                  _("Lower is better quality and bigger files.")))
