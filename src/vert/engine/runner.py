@@ -118,6 +118,14 @@ class Runner:
             except ProcessLookupError:
                 pass
 
+    def shutdown(self) -> None:
+        """Cancel, wait for workers to clean up, and remove any stray temp files."""
+        self.cancel()
+        self.wait()
+        for job, state in zip(self.jobs, self.states):
+            if state.status != "done":
+                _remove(job.tmp)
+
     def wait(self) -> list[JobState]:
         if self._scheduler:
             self._scheduler.join()

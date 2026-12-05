@@ -146,3 +146,53 @@ def test_after_action_move(tmp_path):
     assert not f.exists()
     assert (dest / "a (1).txt").read_text() == "x"
     assert (dest / "a.txt").read_text() == "old"
+
+
+@needs_ffmpeg
+def test_shutdown_cancels_waits_and_cleans(tmp_path):
+    tmp = tmp_path / ".x.vert-tmp.mp3"
+    job = Job(preset_by_id("to-mp3"), [tmp_path / "x.wav"], tmp_path / "x.mp3",
+              ["ffmpeg", "-hide_banner", "-nostdin", "-y", "-re", "-f", "lavfi", "-i",
+               "sine=duration=30", "-progress", "pipe:1", "-nostats", str(tmp)],
+              tmp, "ffmpeg", 30.0)
+    runner = Runner([job], 1, lambda i, st: None)
+    runner.start()
+    deadline = time.monotonic() + 5
+    while not tmp.exists() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    started = time.monotonic()
+    runner.shutdown()
+    assert time.monotonic() - started < 5
+    assert runner.states[0].status == "cancelled"
+    assert not _leftovers(tmp_path)
+
+
+@needs_magick
+def test_trash_failure_keeps_conversion_done(tmp_path, monkeypatch):
+    import subprocess
+    from gi.repository import GLib
+
+    def refuse(path):
+        raise GLib.Error("Trashing on system internal mounts is not supported")
+
+    monkeypatch.setattr(actions, "_trash", refuse)
+    src = tmp_path / "a.png"
+    subprocess.run(["magick", "-size", "8x8", "xc:red", str(src)], check=True)
+    preset = preset_by_id("to-jpg")
+    preset.after = AfterAction("trash")
+    states, _ = _run(engine.plan_jobs(preset, [src], _status(), TODAY))
+    assert states[0].status == "done"
+    assert "not supported" in states[0].error
+    assert src.exists()
+
+
+@needs_magick
+def test_percent_d_in_name_converts(tmp_path):
+    import subprocess
+    plain = tmp_path / "plain.png"
+    subprocess.run(["magick", "-size", "8x8", "xc:red", str(plain)], check=True)
+    src = plain.rename(tmp_path / "sale 50%d.png")
+    states, _ = _run(engine.plan_jobs(preset_by_id("to-jpg"), [src], _status(), TODAY))
+    assert states[0].status == "done"
+    assert states[0].outputs == [tmp_path / "sale 50%d.jpg"]
+    assert not _leftovers(tmp_path)

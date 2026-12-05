@@ -11,12 +11,22 @@ def _trash(path: Path) -> None:
     Gio.File.new_for_path(str(path)).trash(None)
 
 
+def _safe_trash(path: Path) -> None:
+    """Trash a file; any failure (GLib errors included) becomes OSError."""
+    try:
+        _trash(path)
+    except OSError:
+        raise
+    except Exception as exc:
+        raise OSError(getattr(exc, "message", None) or str(exc)) from exc
+
+
 def apply(after: AfterAction, inputs: list[Path]) -> None:
     if after.action == "keep":
         return
     if after.action == "trash":
         for path in inputs:
-            _trash(path)
+            _safe_trash(path)
         return
     if after.action == "move":
         dest = Path(after.move_to).expanduser()
