@@ -57,6 +57,8 @@ class Settings:
     max_jobs: int = 0
     notify_on_finish: bool = True
     show_progress: bool = True
+    welcome_done: bool = False
+    check_updates: bool = True
 
 
 @dataclass
@@ -149,7 +151,9 @@ def parse(data: dict) -> Config:
     if not isinstance(max_jobs, int) or max_jobs < 0:
         raise PresetError("max_jobs must be a whole number of 0 or more")
     settings = Settings(max_jobs=max_jobs, notify_on_finish=bool(s.get("notify_on_finish", True)),
-                        show_progress=bool(s.get("show_progress", True)))
+                        show_progress=bool(s.get("show_progress", True)),
+                        welcome_done=bool(s.get("welcome_done", False)),
+                        check_updates=bool(s.get("check_updates", True)))
     items = [_parse_preset(p) for p in _req(data, "presets", list)]
     ids = [p.id for p in items]
     if len(ids) != len(set(ids)):

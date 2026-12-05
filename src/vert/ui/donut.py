@@ -24,12 +24,22 @@ from vert.ui import donut_geometry as geo  # noqa: E402
 
 FALLBACK_MS = 600
 
-INK = (0x26 / 255, 0x26 / 255, 0x24 / 255)
-HUB = (0x1f / 255, 0x1e / 255, 0x1d / 255)
-EMERALD = (0x2e / 255, 0x9a / 255, 0x70 / 255)
-TEXT = (0xeb / 255, 0xe8 / 255, 0xe1 / 255)
-FAINT = (0x6f / 255, 0x6c / 255, 0x66 / 255)
-ON_EMERALD = (0.85, 0.95, 0.90)
+def _rgb(hexcode: str) -> tuple:
+    return tuple(int(hexcode[i:i + 2], 16) / 255 for i in (1, 3, 5))
+
+
+EMERALD = _rgb("#2e9a70")
+
+
+def palette(dark: bool) -> dict:
+    """Ring colours for the current theme; emerald marks the hovered segment in both."""
+    if dark:
+        return {"ink": _rgb("#262624"), "hub": _rgb("#1f1e1d"), "text": _rgb("#ebe8e1"),
+                "faint": _rgb("#6f6c66"), "line": (1, 1, 1), "on_emerald": (0.85, 0.95, 0.90),
+                "on_emerald_title": _rgb("#ebe8e1")}
+    return {"ink": _rgb("#f7f6f3"), "hub": _rgb("#eceae5"), "text": _rgb("#1f1e1d"),
+            "faint": _rgb("#8c8880"), "line": (0, 0, 0), "on_emerald": (0.93, 0.98, 0.95),
+            "on_emerald_title": (1, 1, 1)}
 
 
 class DonutWindow(Gtk.ApplicationWindow):
@@ -244,6 +254,8 @@ class DonutWindow(Gtk.ApplicationWindow):
         cx, cy = self.center
         n = len(self.items)
         t = self._open_progress()
+        from vert.ui.theme import is_dark
+        pal = palette(is_dark())
         cr.push_group()
         cr.translate(cx, cy)
         cr.scale(geo.open_scale(t), geo.open_scale(t))
@@ -261,25 +273,27 @@ class DonutWindow(Gtk.ApplicationWindow):
             cr.arc_negative(cx, cy, geo.R_IN, c1, c0)
             cr.close_path()
             level = geo.ease_out(self.levels.get(i, 0.0))
-            cr.set_source_rgba(*geo.mix(INK, EMERALD, level), 0.97 + 0.03 * level)
+            cr.set_source_rgba(*geo.mix(pal["ink"], EMERALD, level), 0.97 + 0.03 * level)
             cr.fill_preserve()
-            cr.set_source_rgba(1, 1, 1, 0.07)
+            cr.set_source_rgba(*pal["line"], 0.07)
             cr.set_line_width(1)
             cr.stroke()
             title, hint = self._labels(item)
             mid = (a0 + a1) / 2
             r = (geo.R_OUT + geo.R_IN) / 2
             tx, ty = cx + r * math.sin(mid), cy - r * math.cos(mid)
-            _text(cr, title, tx, ty - 1, 13.5, True, TEXT)
-            _text(cr, hint, tx, ty + 14, 10.5, False, geo.mix(FAINT, ON_EMERALD, level))
+            _text(cr, title, tx, ty - 1, 13.5, True,
+                  geo.mix(pal["text"], pal["on_emerald_title"], level))
+            _text(cr, hint, tx, ty + 14, 10.5, False,
+                  geo.mix(pal["faint"], pal["on_emerald"], level))
         cr.new_path()
         cr.arc(cx, cy, geo.R_IN - 6, 0, 2 * math.pi)
-        cr.set_source_rgb(*HUB)
+        cr.set_source_rgb(*pal["hub"])
         cr.fill_preserve()
-        cr.set_source_rgba(1, 1, 1, 0.08)
+        cr.set_source_rgba(*pal["line"], 0.08)
         cr.stroke()
-        _text(cr, hub_label(self.files), cx, cy - 2, 12, False, TEXT)
-        _text(cr, _("Esc to cancel"), cx, cy + 14, 10.5, False, FAINT)
+        _text(cr, hub_label(self.files), cx, cy - 2, 12, False, pal["text"])
+        _text(cr, _("Esc to cancel"), cx, cy + 14, 10.5, False, pal["faint"])
         cr.pop_group_to_source()
         cr.paint_with_alpha(geo.ease_out(t))
 

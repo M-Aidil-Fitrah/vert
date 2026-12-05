@@ -1,0 +1,23 @@
+/* Vert dark palette. */
+@define-color vert_bg #262624;
+@define-color vert_deep #1f1e1d;
+@define-color vert_text #ebe8e1;
+@define-color vert_dim #a29e95;
+@define-color vert_faint #6f6c66;
+@define-color vert_line #ffffff;
+@define-color vert_shade #000000;
+@define-color vert_emerald #2e9a70;
+@define-color vert_emerald_hover #35ad7e;
+@define-color vert_emerald_text #4cc795;
+@define-color vert_on_emerald #f3fbf7;
+@define-color vert_danger #e07a6a;
+
+@define-color accent_bg_color @vert_emerald;
+@define-color accent_color @vert_emerald_text;
+@define-color accent_fg_color #ffffff;
+
+:root {
+  --accent-bg-color: #2e9a70;
+  --accent-color: #4cc795;
+  --accent-fg-color: #ffffff;
+}

@@ -26,8 +26,9 @@ def test_stylesheet_parses_without_errors():
 
 def test_stylesheet_uses_only_design_accent():
     css = (config.DATADIR / "style.css").read_text()
-    assert "#2e9a70" in css
-    assert "gradient" not in css
+    assert "@vert_emerald" in css and "gradient" not in css
+    for palette in ("colors-dark.css", "colors-light.css"):
+        assert "@define-color vert_emerald #2e9a70" in (config.DATADIR / palette).read_text()
 
 
 def test_interactive_elements_have_transitions():
