@@ -12,11 +12,11 @@ from vert.mime import CATEGORIES, Category
 
 SCHEMA_VERSION = 1
 BACKENDS = ("ffmpeg", "image", "document", "pdf", "img2pdf", "pandoc", "pdftool", "pdfmerge",
-            "archive")
+            "archive", "metadata")
 AFTER_ACTIONS = ("keep", "trash", "move")
 
 Backend = Literal["ffmpeg", "image", "document", "pdf", "img2pdf", "pandoc", "pdftool",
-                  "pdfmerge", "archive"]
+                  "pdfmerge", "archive", "metadata"]
 ANY = "any"
 
 

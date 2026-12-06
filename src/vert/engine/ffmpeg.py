@@ -26,6 +26,11 @@ def whatsapp_video_bitrate(duration_s: float, target_mb: float) -> int:
 def _same_args(preset: Preset, src: Path, sample_rate: Optional[int] = None) -> list[str]:
     ext = src.suffix.lstrip(".").lower()
     codec = AUDIO_CODECS.get(ext, "aac")
+    if preset.options.get("strip_metadata"):
+        # Copy the streams untouched; drop tags, chapters and (for audio) cover pictures.
+        maps = ["-map", "0:a"] if ext in AUDIO_CODECS else ["-map", "0"]
+        return maps + ["-map_metadata", "-1", "-map_metadata:s:v", "-1",
+                       "-map_metadata:s:a", "-1", "-map_chapters", "-1", "-c", "copy"]
     if preset.options.get("remove_audio"):
         return ["-an", "-c:v", "copy"]
     if preset.options.get("loudnorm"):

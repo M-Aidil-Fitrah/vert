@@ -12,7 +12,7 @@ from vert.i18n import _
 from vert.presets import Preset
 
 BINARIES = ("ffmpeg", "ffprobe", "magick", "soffice", "pdftoppm", "pdftotext", "pdfunite",
-            "gs", "pandoc", "zip", "7z", "tar", "qpdf", "pdfseparate", "unar")
+            "gs", "pandoc", "zip", "7z", "tar", "qpdf", "pdfseparate", "unar", "exiftool")
 
 INSTALL_HINT = {
     "ffmpeg": "ffmpeg-free",
@@ -30,6 +30,7 @@ INSTALL_HINT = {
     "qpdf": "qpdf",
     "pdfseparate": "poppler-utils",
     "unar": "unar",
+    "exiftool": "perl-Image-ExifTool",
 }
 
 
@@ -192,7 +193,7 @@ def preset_available(preset: Preset, st: DepStatus) -> tuple[bool, Optional[str]
         return True, None
     if preset.backend == "pdfmerge":
         return (True, None) if b.get("pdfunite") else (False, _("Needs poppler-utils"))
-    if preset.backend == "archive":
+    if preset.backend in ("archive", "metadata"):
         missing = [x for x in needed_binaries(preset) if not b.get(x)]
         if missing:
             return False, _("Needs {tools}").format(tools=", ".join(missing))
@@ -227,6 +228,9 @@ def needed_binaries(preset: Preset) -> list[str]:
         return ["pdfunite"]
     if backend == "archive":
         return ["zip"] if out == "zip" else ["7z", "tar"]
+    if backend == "metadata":
+        return {"image": ["exiftool"], "pdf": ["exiftool", "qpdf"],
+                "office": []}[preset.options.get("kind", "image")]
     return []
 
 

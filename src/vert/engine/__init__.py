@@ -3,7 +3,7 @@ from datetime import date
 from pathlib import Path
 
 from vert.deps import DepStatus
-from vert.engine import archive, document, ffmpeg, image, pdftools
+from vert.engine import archive, document, ffmpeg, image, metadata, pdftools
 import uuid
 from typing import Optional
 
@@ -72,6 +72,19 @@ def plan_jobs(preset: Preset, files: list[Path], st: DepStatus, today: date,
             else:
                 jobs.append(Job(preset, [src], final, document.build_pandoc(preset, src, tmp),
                                 tmp, "pandoc"))
+        elif preset.backend == "metadata":
+            kind = preset.options.get("kind", "image")
+            if kind == "pdf":
+                stage = tmp.with_name(tmp.name + ".stage.pdf")
+                jobs.append(Job(preset, [src], final, metadata.build_pdf_clean(src, stage), tmp,
+                                "tool", then=[metadata.build_pdf_rewrite(stage, tmp)],
+                                extra_tmp=[stage]))
+            elif kind == "office":
+                jobs.append(Job(preset, [src], final, config.vert_command()
+                                + ["clean-office", str(src), str(tmp)], tmp, "tool"))
+            else:
+                jobs.append(Job(preset, [src], final, metadata.build_image(src, tmp), tmp,
+                                "tool"))
         elif preset.backend == "archive":
             argv = archive.build_extract(src, tmp, rar_with_7z=st.rar_7z)
             jobs.append(Job(preset, [src], final, argv, tmp, "extract"))

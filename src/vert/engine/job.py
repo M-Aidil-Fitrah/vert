@@ -25,3 +25,4 @@ class Job:
     # Private files (path -> text) written with mode 0600 before the run and
     # removed afterwards, e.g. a password the tools read from a file.
     secret_files: dict[str, str] = field(default_factory=dict)
+    extra_tmp: list[Path] = field(default_factory=list)  # intermediates removed afterwards

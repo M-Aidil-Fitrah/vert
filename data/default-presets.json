@@ -15,6 +15,7 @@
     {"id": "compress-video", "name": "Compress video", "short": "Small", "hint": "compress", "enabled": true, "inputs": ["video"], "backend": "ffmpeg", "output": "mp4", "options": {"video_crf": 28, "scale": "1280:-2"}, "filename": "{name}-small.{ext}"},
     {"enabled": true, "options": {"target_mb": 15}, "id": "whatsapp-video", "name": "Compress for WhatsApp", "short": "WA", "hint": "under 16 MB", "inputs": ["video"], "backend": "ffmpeg", "output": "mp4", "filename": "{name}-wa.{ext}"},
     {"enabled": true, "options": {"remove_audio": true}, "id": "remove-audio", "name": "Remove sound", "short": "Mute", "hint": "no sound", "inputs": ["video"], "backend": "ffmpeg", "output": "same", "filename": "{name}-mute.{ext}"},
+    {"id": "clean-media", "name": "Remove audio and video metadata", "short": "Clean", "hint": "no metadata", "enabled": true, "inputs": ["audio", "video"], "backend": "ffmpeg", "output": "same", "options": {"strip_metadata": true}, "filename": "{name}-clean.{ext}"},
     {"id": "to-jpg", "name": "To JPG", "short": "JPG", "hint": "compress", "enabled": true, "inputs": ["image"], "backend": "image", "output": "jpg", "options": {"quality": 85}},
     {"id": "to-png", "name": "To PNG", "short": "PNG", "hint": "lossless", "enabled": true, "inputs": ["image"], "backend": "image", "output": "png", "options": {}},
     {"id": "to-webp", "name": "To WebP", "short": "WebP", "hint": "small", "enabled": true, "inputs": ["image"], "backend": "image", "output": "webp", "options": {"quality": 82}},
@@ -26,6 +27,7 @@
     {"id": "heic-to-jpg", "name": "HEIC to JPG", "short": "JPG", "hint": "from phone", "enabled": true, "inputs": ["image"], "backend": "image", "output": "jpg", "options": {"quality": 90}, "extensions": [".heic", ".heif"]},
     {"id": "svg-to-png", "name": "SVG to PNG", "short": "PNG", "hint": "from SVG", "enabled": true, "inputs": ["image"], "backend": "image", "output": "png", "options": {"density": 192}, "extensions": [".svg"]},
     {"id": "to-avif", "name": "To AVIF", "short": "AVIF", "hint": "smallest", "enabled": true, "inputs": ["image"], "backend": "image", "output": "avif", "options": {"quality": 60}},
+    {"id": "clean-image", "name": "Remove photo metadata", "short": "Clean", "hint": "no metadata", "enabled": true, "inputs": ["image"], "backend": "metadata", "output": "same", "options": {"kind": "image"}, "filename": "{name}-clean.{ext}"},
     {"id": "office-to-pdf", "name": "Office to PDF", "short": "PDF", "hint": "document", "enabled": true, "inputs": ["office"], "backend": "document", "output": "pdf", "options": {}},
     {"id": "pdf-to-png", "name": "PDF to images", "short": "PNG", "hint": "per page", "enabled": true, "inputs": ["pdf"], "backend": "pdf", "output": "png", "options": {"dpi": 150}},
     {"enabled": true, "options": {}, "id": "merge-pdf", "name": "Merge PDFs", "short": "Merge", "hint": "one PDF", "inputs": ["pdf"], "backend": "pdfmerge", "output": "pdf", "min_files": 2, "filename": "{name}-merged.{ext}"},
@@ -34,6 +36,7 @@
     {"id": "split-pdf", "name": "Split PDF", "short": "Split", "hint": "page by page", "enabled": true, "inputs": ["pdf"], "backend": "pdftool", "output": "pdf", "options": {"action": "split"}},
     {"id": "rotate-pdf", "name": "Rotate PDF", "short": "Rotate", "hint": "90° right", "enabled": true, "inputs": ["pdf"], "backend": "pdftool", "output": "pdf", "options": {"action": "rotate"}, "filename": "{name}-rotated.{ext}"},
     {"id": "protect-pdf", "name": "Protect PDF", "short": "Lock", "hint": "password", "enabled": true, "inputs": ["pdf"], "backend": "pdftool", "output": "pdf", "options": {"action": "protect"}, "filename": "{name}-locked.{ext}"},
+    {"id": "clean-pdf", "name": "Remove PDF metadata", "short": "Clean", "hint": "no metadata", "enabled": true, "inputs": ["pdf"], "backend": "metadata", "output": "same", "options": {"kind": "pdf"}, "filename": "{name}-clean.{ext}"},
     {"id": "pdf-to-word", "name": "PDF to Word", "short": "DOCX", "hint": "Word", "enabled": true, "inputs": ["pdf"], "backend": "document", "output": "docx", "options": {"import_filter": "writer_pdf_import"}},
     {"enabled": true, "options": {}, "id": "md-to-pdf", "name": "Markdown to PDF", "short": "PDF", "hint": "document", "inputs": ["markdown"], "backend": "pandoc", "output": "pdf"},
     {"enabled": true, "options": {}, "id": "md-to-html", "name": "Markdown to HTML", "short": "HTML", "hint": "web page", "inputs": ["markdown"], "backend": "pandoc", "output": "html"},
@@ -42,6 +45,7 @@
     {"enabled": true, "options": {}, "id": "txt-to-docx", "name": "Text to Word", "short": "DOCX", "hint": "Word", "inputs": ["text"], "backend": "document", "output": "docx"},
     {"id": "xlsx-to-csv", "name": "Spreadsheet to CSV", "short": "CSV", "hint": "first sheet", "enabled": true, "inputs": ["office"], "backend": "document", "output": "csv", "options": {}, "extensions": [".xlsx", ".xls", ".ods"]},
     {"id": "csv-to-xlsx", "name": "CSV to Excel", "short": "XLSX", "hint": "Excel", "enabled": true, "inputs": ["csv"], "backend": "document", "output": "xlsx", "options": {}},
+    {"id": "clean-office", "name": "Remove document metadata", "short": "Clean", "hint": "no metadata", "enabled": true, "inputs": ["office"], "backend": "metadata", "output": "same", "options": {"kind": "office"}, "filename": "{name}-clean.{ext}"},
     {"id": "compress-zip", "name": "Compress to ZIP", "short": "ZIP", "hint": "archive", "enabled": true, "inputs": ["any"], "backend": "archive", "output": "zip", "options": {}},
     {"id": "extract-here", "name": "Extract here", "short": "Extract", "hint": "here", "enabled": true, "inputs": ["archive"], "backend": "archive", "output": "extract", "options": {}, "filename": "{name}"}
   ]

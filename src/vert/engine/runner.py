@@ -287,6 +287,8 @@ class Runner:
             state.status = "failed"
             state.error = str(exc)
         finally:
+            for extra in job.extra_tmp:
+                _remove(extra)
             with self._cond:
                 self._running.pop(index, None)
                 self._cond.notify_all()

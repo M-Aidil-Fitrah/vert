@@ -85,7 +85,7 @@ EXPECTED_MIME = {
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "html": "text/html", "txt": "text/plain", "zip": "application/zip", "csv": "text/csv",
     "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    "avif": "image/avif",
+    "avif": "image/avif", "odt": "application/vnd.oasis.opendocument.text",
 }
 
 

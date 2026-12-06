@@ -14,6 +14,10 @@ def _parser() -> argparse.ArgumentParser:
     pick = sub.add_parser("pick", help="show the format ring for files")
     pick.add_argument("files", nargs="+")
 
+    clean = sub.add_parser("clean-office", help=argparse.SUPPRESS)
+    clean.add_argument("src")
+    clean.add_argument("dst")
+
     convert = sub.add_parser("convert", help="convert files with a preset")
     convert.add_argument("--preset", required=True)
     convert.add_argument("--no-ui", action="store_true", help="run without windows")
@@ -263,6 +267,16 @@ def main(argv: list[str]) -> int:
     args = _parser().parse_args(argv)
     if args.version:
         print(f"vert {config.VERSION}")
+        return 0
+    if args.command == "clean-office":
+        from pathlib import Path
+
+        from vert.engine import metadata
+        try:
+            metadata.clean_office(Path(args.src), Path(args.dst))
+        except Exception as exc:
+            print(f"vert: {exc}", file=sys.stderr)
+            return 1
         return 0
     if args.command == "convert":
         sweep_private_files()
