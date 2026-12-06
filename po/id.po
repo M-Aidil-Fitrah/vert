@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vert\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 02:36+0700\n"
+"POT-Creation-Date: 2026-12-06 19:32+0700\n"
 "PO-Revision-Date: 2026-12-05 22:27+0700\n"
 "Last-Translator: Muhammad Aidil Fitrah\n"
 "Language-Team: none\n"
@@ -18,71 +18,71 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: src/vert/deps.py:91
+#: src/vert/deps.py:92
 msgid "RAR needs unar"
 msgstr "RAR butuh unar"
 
-#: src/vert/deps.py:152
+#: src/vert/deps.py:164
 msgid "Needs ffmpeg"
 msgstr "Butuh ffmpeg"
 
-#: src/vert/deps.py:154
+#: src/vert/deps.py:166
 msgid "Needs ffmpeg from RPM Fusion for H.264 video"
 msgstr "Butuh ffmpeg dari RPM Fusion untuk video H.264"
 
-#: src/vert/deps.py:158
+#: src/vert/deps.py:170
 msgid "Needs ImageMagick"
 msgstr "Butuh ImageMagick"
 
-#: src/vert/deps.py:161
+#: src/vert/deps.py:173
 #, python-brace-format
 msgid "Needs ImageMagick with {fmt} support"
 msgstr "Butuh ImageMagick dengan dukungan {fmt}"
 
-#: src/vert/deps.py:166
+#: src/vert/deps.py:178
 msgid "Needs img2pdf or ImageMagick"
 msgstr "Butuh img2pdf atau ImageMagick"
 
-#: src/vert/deps.py:168 src/vert/deps.py:175
+#: src/vert/deps.py:180 src/vert/deps.py:187
 msgid "Needs LibreOffice"
 msgstr "Butuh LibreOffice"
 
-#: src/vert/deps.py:170 src/vert/deps.py:183
+#: src/vert/deps.py:182 src/vert/deps.py:195
 msgid "Needs poppler-utils"
 msgstr "Butuh poppler-utils"
 
-#: src/vert/deps.py:173
+#: src/vert/deps.py:185
 msgid "Needs pandoc"
 msgstr "Butuh pandoc"
 
-#: src/vert/deps.py:180 src/vert/deps.py:187
+#: src/vert/deps.py:192 src/vert/deps.py:199
 #, python-brace-format
 msgid "Needs {tools}"
 msgstr "Butuh {tools}"
 
-#: src/vert/deps.py:189
+#: src/vert/deps.py:201
 msgid "Unknown converter"
 msgstr "Konverter tidak dikenal"
 
-#: src/vert/main.py:50
+#: src/vert/main.py:54
 #, python-brace-format
 msgid "Unknown preset: {id}"
 msgstr "Preset tidak dikenal: {id}"
 
-#: src/vert/main.py:54
+#: src/vert/main.py:58
 #, python-brace-format
 msgid "File not found: {path}"
 msgstr "File tidak ditemukan: {path}"
 
-#: src/vert/main.py:63
+#: src/vert/main.py:67
 msgid "This preset needs a password"
 msgstr "Preset ini butuh password"
 
-#: src/vert/main.py:106
+#: src/vert/main.py:110
 msgid "Vert could not convert"
 msgstr "Vert tidak bisa mengonversi"
 
-#: src/vert/main.py:249
+#: src/vert/main.py:253
 msgid "No conversion is available for these files"
 msgstr "Tidak ada konversi yang tersedia untuk file ini"
 
@@ -137,7 +137,7 @@ msgstr ""
 msgid "Converted, but the original could not be handled: {error}"
 msgstr "Berhasil dikonversi, tapi file asli tidak bisa diproses: {error}"
 
-#: src/vert/engine/runner.py:358
+#: src/vert/engine/runner.py:360
 msgid "LibreOffice did not produce the file"
 msgstr "LibreOffice tidak menghasilkan file"
 
@@ -259,194 +259,214 @@ msgid "no sound"
 msgstr "tanpa suara"
 
 #: src/vert/i18n_defaults.py:31
+msgid "Remove audio and video metadata"
+msgstr "Hapus metadata audio dan video"
+
+#: src/vert/i18n_defaults.py:32
+msgid "no metadata"
+msgstr "tanpa metadata"
+
+#: src/vert/i18n_defaults.py:33
 msgid "To JPG"
 msgstr "Ke JPG"
 
-#: src/vert/i18n_defaults.py:32
+#: src/vert/i18n_defaults.py:34
 msgid "To PNG"
 msgstr "Ke PNG"
 
-#: src/vert/i18n_defaults.py:33
+#: src/vert/i18n_defaults.py:35
 msgid "To WebP"
 msgstr "Ke WebP"
 
-#: src/vert/i18n_defaults.py:34
+#: src/vert/i18n_defaults.py:36
 msgid "To ICO"
 msgstr "Ke ICO"
 
-#: src/vert/i18n_defaults.py:35
+#: src/vert/i18n_defaults.py:37
 msgid "icon"
 msgstr "ikon"
 
-#: src/vert/i18n_defaults.py:36
+#: src/vert/i18n_defaults.py:38
 msgid "Shrink 50%"
 msgstr "Perkecil 50%"
 
-#: src/vert/i18n_defaults.py:37
+#: src/vert/i18n_defaults.py:39
 msgid "shrink"
 msgstr "perkecil"
 
-#: src/vert/i18n_defaults.py:38
+#: src/vert/i18n_defaults.py:40
 msgid "Images to PDF"
 msgstr "Gambar ke PDF"
 
-#: src/vert/i18n_defaults.py:39
+#: src/vert/i18n_defaults.py:41
 msgid "document"
 msgstr "dokumen"
 
-#: src/vert/i18n_defaults.py:40
+#: src/vert/i18n_defaults.py:42
 msgid "WebP to JPG"
 msgstr "WebP ke JPG"
 
-#: src/vert/i18n_defaults.py:41
+#: src/vert/i18n_defaults.py:43
 msgid "from WebP"
 msgstr "dari WebP"
 
-#: src/vert/i18n_defaults.py:42
+#: src/vert/i18n_defaults.py:44
 msgid "WebP to PNG"
 msgstr "WebP ke PNG"
 
-#: src/vert/i18n_defaults.py:43
+#: src/vert/i18n_defaults.py:45
 msgid "HEIC to JPG"
 msgstr "HEIC ke JPG"
 
-#: src/vert/i18n_defaults.py:44
+#: src/vert/i18n_defaults.py:46
 msgid "from phone"
 msgstr "dari HP"
 
-#: src/vert/i18n_defaults.py:45
+#: src/vert/i18n_defaults.py:47
 msgid "SVG to PNG"
 msgstr "SVG ke PNG"
 
-#: src/vert/i18n_defaults.py:46
+#: src/vert/i18n_defaults.py:48
 msgid "from SVG"
 msgstr "dari SVG"
 
-#: src/vert/i18n_defaults.py:47
+#: src/vert/i18n_defaults.py:49
 msgid "To AVIF"
 msgstr "Ke AVIF"
 
-#: src/vert/i18n_defaults.py:48
+#: src/vert/i18n_defaults.py:50
 msgid "smallest"
 msgstr "paling kecil"
 
-#: src/vert/i18n_defaults.py:49
+#: src/vert/i18n_defaults.py:51
+msgid "Remove photo metadata"
+msgstr "Hapus metadata foto"
+
+#: src/vert/i18n_defaults.py:52
 msgid "Office to PDF"
 msgstr "Office ke PDF"
 
-#: src/vert/i18n_defaults.py:50
+#: src/vert/i18n_defaults.py:53
 msgid "PDF to images"
 msgstr "PDF ke gambar"
 
-#: src/vert/i18n_defaults.py:51
+#: src/vert/i18n_defaults.py:54
 msgid "per page"
 msgstr "per halaman"
 
-#: src/vert/i18n_defaults.py:52
+#: src/vert/i18n_defaults.py:55
 msgid "Merge PDFs"
 msgstr "Gabung PDF"
 
-#: src/vert/i18n_defaults.py:53
+#: src/vert/i18n_defaults.py:56
 msgid "one PDF"
 msgstr "satu PDF"
 
-#: src/vert/i18n_defaults.py:54
+#: src/vert/i18n_defaults.py:57
 msgid "Compress PDF"
 msgstr "Kompres PDF"
 
-#: src/vert/i18n_defaults.py:55
+#: src/vert/i18n_defaults.py:58
 msgid "PDF to text"
 msgstr "PDF ke teks"
 
-#: src/vert/i18n_defaults.py:56 src/vert/ui/preset_editor.py:30
+#: src/vert/i18n_defaults.py:59 src/vert/ui/preset_editor.py:30
 msgid "text"
 msgstr "teks"
 
-#: src/vert/i18n_defaults.py:57
+#: src/vert/i18n_defaults.py:60
 msgid "Split PDF"
 msgstr "Pisah PDF"
 
-#: src/vert/i18n_defaults.py:58
+#: src/vert/i18n_defaults.py:61
 msgid "page by page"
 msgstr "per halaman"
 
-#: src/vert/i18n_defaults.py:59
+#: src/vert/i18n_defaults.py:62
 msgid "Rotate PDF"
 msgstr "Putar PDF"
 
-#: src/vert/i18n_defaults.py:60
+#: src/vert/i18n_defaults.py:63
 msgid "90° right"
 msgstr "90° ke kanan"
 
-#: src/vert/i18n_defaults.py:61
+#: src/vert/i18n_defaults.py:64
 msgid "Protect PDF"
 msgstr "Lindungi PDF"
 
-#: src/vert/i18n_defaults.py:62
+#: src/vert/i18n_defaults.py:65
 msgid "password"
 msgstr "password"
 
-#: src/vert/i18n_defaults.py:63
+#: src/vert/i18n_defaults.py:66
+msgid "Remove PDF metadata"
+msgstr "Hapus metadata PDF"
+
+#: src/vert/i18n_defaults.py:67
 msgid "PDF to Word"
 msgstr "PDF ke Word"
 
-#: src/vert/i18n_defaults.py:64
+#: src/vert/i18n_defaults.py:68
 msgid "Word"
 msgstr "Word"
 
-#: src/vert/i18n_defaults.py:65
+#: src/vert/i18n_defaults.py:69
 msgid "Markdown to PDF"
 msgstr "Markdown ke PDF"
 
-#: src/vert/i18n_defaults.py:66
+#: src/vert/i18n_defaults.py:70
 msgid "Markdown to HTML"
 msgstr "Markdown ke HTML"
 
-#: src/vert/i18n_defaults.py:67
+#: src/vert/i18n_defaults.py:71
 msgid "web page"
 msgstr "halaman web"
 
-#: src/vert/i18n_defaults.py:68
+#: src/vert/i18n_defaults.py:72
 msgid "Markdown to Word"
 msgstr "Markdown ke Word"
 
-#: src/vert/i18n_defaults.py:69
+#: src/vert/i18n_defaults.py:73
 msgid "Text to PDF"
 msgstr "Teks ke PDF"
 
-#: src/vert/i18n_defaults.py:70
+#: src/vert/i18n_defaults.py:74
 msgid "Text to Word"
 msgstr "Teks ke Word"
 
-#: src/vert/i18n_defaults.py:71
+#: src/vert/i18n_defaults.py:75
 msgid "Spreadsheet to CSV"
 msgstr "Spreadsheet ke CSV"
 
-#: src/vert/i18n_defaults.py:72
+#: src/vert/i18n_defaults.py:76
 msgid "first sheet"
 msgstr "sheet pertama"
 
-#: src/vert/i18n_defaults.py:73
+#: src/vert/i18n_defaults.py:77
 msgid "CSV to Excel"
 msgstr "CSV ke Excel"
 
-#: src/vert/i18n_defaults.py:74
+#: src/vert/i18n_defaults.py:78
 msgid "Excel"
 msgstr "Excel"
 
-#: src/vert/i18n_defaults.py:75
+#: src/vert/i18n_defaults.py:79
+msgid "Remove document metadata"
+msgstr "Hapus metadata dokumen"
+
+#: src/vert/i18n_defaults.py:80
 msgid "Compress to ZIP"
 msgstr "Kompres ke ZIP"
 
-#: src/vert/i18n_defaults.py:76 src/vert/ui/preset_editor.py:31
+#: src/vert/i18n_defaults.py:81 src/vert/ui/preset_editor.py:31
 msgid "archive"
 msgstr "arsip"
 
-#: src/vert/i18n_defaults.py:77
+#: src/vert/i18n_defaults.py:82
 msgid "Extract here"
 msgstr "Ekstrak di sini"
 
-#: src/vert/i18n_defaults.py:78
+#: src/vert/i18n_defaults.py:83
 msgid "here"
 msgstr "di sini"
 
@@ -517,7 +537,7 @@ msgstr "Mengonversi ke {format}"
 msgid "Cancel"
 msgstr "Batalkan"
 
-#: src/vert/ui/progress_window.py:132 src/vert/ui/app_actions.py:59
+#: src/vert/ui/progress_window.py:132 src/vert/ui/app_actions.py:64
 msgid "Open folder"
 msgstr "Buka folder"
 
@@ -901,11 +921,12 @@ msgid "Could not save presets: {error}"
 msgstr "Preset tidak bisa disimpan: {error}"
 
 #: src/vert/ui/settings_window.py:199
+#, python-brace-format
 msgid "Could not check for updates: {error}"
 msgstr "Tidak bisa mengecek pembaruan: {error}"
 
 #: src/vert/ui/settings_window.py:209 src/vert/ui/update_window.py:79
-#: src/vert/ui/update_window.py:215
+#: src/vert/ui/update_window.py:222
 #, python-brace-format
 msgid "Vert {v} is available"
 msgstr "Vert {v} tersedia"
@@ -1055,7 +1076,7 @@ msgstr "{status}{time}, disimpan sebagai {result}"
 msgid "Open"
 msgstr "Buka"
 
-#: src/vert/ui/history_page.py:85 src/vert/ui/app_actions.py:62
+#: src/vert/ui/history_page.py:85 src/vert/ui/app_actions.py:67
 msgid "Undo"
 msgstr "Batalkan"
 
@@ -1135,30 +1156,30 @@ msgstr "Unduhan tidak terlihat seperti rilis Vert"
 msgid "{step} failed"
 msgstr "{step} gagal"
 
-#: src/vert/updater.py:213
+#: src/vert/updater.py:217
+msgid "Installing…"
+msgstr "Memasang…"
+
+#: src/vert/updater.py:237
 #, python-brace-format
 msgid "Not a release version: {v}"
 msgstr "Bukan versi rilis: {v}"
 
-#: src/vert/updater.py:217
+#: src/vert/updater.py:241
 #, python-brace-format
 msgid "Downloading Vert {v}…"
 msgstr "Mengunduh Vert {v}…"
 
-#: src/vert/updater.py:221
+#: src/vert/updater.py:245
 #, python-brace-format
 msgid "Could not download the update: {error}"
 msgstr "Pembaruan tidak bisa diunduh: {error}"
 
-#: src/vert/updater.py:224
+#: src/vert/updater.py:248
 msgid "Building…"
 msgstr "Membangun…"
 
-#: src/vert/updater.py:227
-msgid "Installing…"
-msgstr "Memasang…"
-
-#: src/vert/updater.py:239
+#: src/vert/updater.py:262
 #, python-brace-format
 msgid "Vert {v} is installed."
 msgstr "Vert {v} sudah terpasang."
@@ -1207,7 +1228,10 @@ msgstr "Update butuh meson dan Vert yang terpasang"
 msgid ""
 "The update stopped while installing: {error}. Some files may be new and some "
 "old. Try Update again, or run ./install.sh from a fresh copy of Vert."
-msgstr "Update berhenti saat memasang: {error}. Sebagian file mungkin baru dan sebagian lama. Coba Update lagi, atau jalankan ./install.sh dari salinan Vert yang baru."
+msgstr ""
+"Update berhenti saat memasang: {error}. Sebagian file mungkin baru dan "
+"sebagian lama. Coba Update lagi, atau jalankan ./install.sh dari salinan "
+"Vert yang baru."
 
 #: src/vert/ui/update_window.py:163
 #, python-brace-format
@@ -1236,7 +1260,7 @@ msgstr "Mulai ulang Vert"
 msgid "Restarted"
 msgstr "Dimulai ulang"
 
-#: src/vert/ui/update_window.py:216 src/vert/ui/welcome.py:69
+#: src/vert/ui/update_window.py:223 src/vert/ui/welcome.py:69
 msgid "Show"
 msgstr "Lihat"
 
