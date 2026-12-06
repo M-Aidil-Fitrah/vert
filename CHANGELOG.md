@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-06
+
+### Added
+- Remove metadata from photos, PDFs, audio and video, and Office or OpenDocument files, without re-encoding. The result is saved as `name-clean.ext` and the original is left alone.
+
 ## [0.4.1] - 2026-12-06
 
 ### Fixed

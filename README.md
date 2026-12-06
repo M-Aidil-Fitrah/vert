@@ -27,16 +27,22 @@ existing file, and never deletes an original permanently.
 
 | From | To |
 |---|---|
-| Audio | MP3, AAC (m4a), OGG, FLAC, WAV, even out the volume |
-| Video | MP4, WebM, MKV, GIF, smaller MP4, WhatsApp-sized MP4 (under 16 MB), remove sound, audio formats |
-| Images (JPG, PNG, WebP, HEIC, SVG, GIF, …) | JPG, PNG, WebP, AVIF, ICO, half size, PDF; WebP, HEIC and SVG back to JPG or PNG |
-| Office documents (DOCX, ODT, PPTX, XLSX, …) | PDF; spreadsheets to CSV |
+| Audio | MP3, AAC (m4a), OGG, FLAC, WAV, even out the volume; remove metadata |
+| Video | MP4, WebM, MKV, GIF, smaller MP4, WhatsApp-sized MP4 (under 16 MB), remove sound, remove metadata, audio formats |
+| Images (JPG, PNG, WebP, HEIC, SVG, GIF, …) | JPG, PNG, WebP, AVIF, ICO, half size, PDF; WebP, HEIC and SVG back to JPG or PNG; remove metadata |
+| Office documents (DOCX, ODT, PPTX, XLSX, …) | PDF; spreadsheets to CSV; remove metadata |
 | CSV | Excel (XLSX) |
-| PDF | PNG per page, plain text, Word, smaller PDF, split into pages, rotate, protect with a password, several PDFs merged into one |
+| PDF | PNG per page, plain text, Word, smaller PDF, split into pages, rotate, protect with a password, remove metadata, several PDFs merged into one |
 | Markdown | PDF, HTML, Word (DOCX) |
 | Plain text | PDF, Word (DOCX) |
 | Any files and folders | ZIP archive |
 | ZIP, 7z, RAR, tar.gz, tar.xz, … | Extracted into a new folder |
+
+**Remove metadata** works without re-encoding, so quality does not change: GPS
+location, camera, dates, author, software and thumbnails are dropped and the
+result is saved as `name-clean.ext` next to the original. Photos keep their
+orientation and colour profile. Names written inside comments or tracked changes
+of an Office document are not touched.
 
 The settings app also keeps a **history** of recent conversions with their
 size before and after (open the result or undo it), lets you **star** favorite
@@ -75,7 +81,7 @@ flowchart LR
 - Optional, for more presets:
 
   ```bash
-  sudo dnf install libreoffice-writer libreoffice-calc libreoffice-impress poppler-utils python3-img2pdf ghostscript pandoc-cli zip 7zip qpdf ImageMagick-heic
+  sudo dnf install libreoffice-writer libreoffice-calc libreoffice-impress poppler-utils python3-img2pdf ghostscript pandoc-cli zip 7zip qpdf ImageMagick-heic perl-Image-ExifTool
   ```
 
   Missing tools are listed on the **General** page of the app, each with an
